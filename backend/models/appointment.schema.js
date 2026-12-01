@@ -54,7 +54,7 @@ const AppointmentSchema = new Schema(
         },
     },
     {
-        timestamps:true
+        timestamps: true
     }
 
 );

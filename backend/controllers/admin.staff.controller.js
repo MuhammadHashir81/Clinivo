@@ -455,18 +455,58 @@ export const getReceptionistsStats = async (req, res) => {
             },
             {
                 $group: {
-                    _id: null
-                },
+                    _id: null,
+                    totalReceptionists: {
+                        $sum: 1
+                    },
 
-                totalReceptionists: {
-                    $sum: 1
+                    activeReceptionists: {
+
+                        $sum: {
+                            $cond: [
+                                { $eq: ["$status", "active"] },
+                                1,
+                                0
+                            ]
+                        }
+
+
+                    },
+
+                    inactiveReceptionists: {
+
+                        $sum: {
+                            $cond: [
+                                { $eq: ["$status", "inactive"] },
+                                1,
+                                0
+                            ]
+                        }
+                    }
+
                 },
+            },
+            {
+                $project: {
+                    _id: 0,
+                    totalReceptionists: 1,
+                    activeReceptionists: 1,
+                    inactiveReceptionists: 1
+                }
             }
         ])
 
-        console.log(result)
+        const stats = result[0] || {
+            totalReceptionists: 0,
+            activeReceptionist: 0,
+            inactiveReceptionist: 0,
+        }
 
-        res.status(200).json({ result: result })
+
+
+
+
+        res.status(200).json({ stats: stats })
     } catch (error) {
         console.log(error)
 
@@ -517,6 +557,7 @@ export const getAllReceptionists = async (req, res) => {
                 }
             },
 
+
             {
                 $unwind: "$receptionists"
             },
@@ -556,7 +597,7 @@ export const getAllReceptionists = async (req, res) => {
                                 date: "$receptionists.createdAt",
                                 phone: "$receptionistDetails.phone",
                                 shift: "$receptionistDetails.shift",
-
+                                status:"$receptionistDetails.status",
                             }
                         },
 
@@ -600,6 +641,7 @@ export const getAllReceptionists = async (req, res) => {
 
     }
 }
+
 
 
 // update staff
@@ -800,4 +842,3 @@ export const getReceptionist = async (req, res) => {
         console.log(error)
     }
 }
-

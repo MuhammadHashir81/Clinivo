@@ -6,8 +6,9 @@ import ProtectedRoute from "./Components/ProtectedRoute";
 import Unauthorized from '../Pages/Unauthorized';
 
 
-
+// receptionist imports
 const Receptionist = lazy(() => import('../Pages/Receptionist/Receptionist'))
+const AllAppointments = lazy(()=>import('../Pages/Receptionist/Pages/AllAppointments'))
 
 
 // admin import 
@@ -23,6 +24,7 @@ const Clinic = lazy(()=>import('../Pages/Admin/Pages/Clinic'))
 // doctor imports
 const DoctorSignin = lazy(()=>import('../Pages/Doctor/Pages/Signin'))
 const Doctor = lazy(()=>import('../Pages/Doctor/Doctor')) 
+
 
 
 // receptionist imports 
@@ -95,8 +97,12 @@ const App = () => {
             allowedRoles={['receptionist']}> 
             <Receptionist/>
             </ProtectedRoute>
-          }
-           />
+          } />
+          <Route path='/receptionist/appointments' element={
+            <ProtectedRoute role='receptionist' loginPath='/receptionist/sign-in' allowedRoles={['receptionist']}>
+              <AllAppointments />
+            </ProtectedRoute>
+          } />
           <Route path='/receptionist/sign-in' element={<ReceptionistSignin/>} />
 
 

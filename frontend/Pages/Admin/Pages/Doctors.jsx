@@ -893,7 +893,7 @@ const Doctors = () => {
                 placeholder="Search doctors..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full h-10 pl-10 pr-4 rounded-lg border border-border bg-background text-sm text-foreground outline-none focus:ring-2 focus:ring-primary"
+                className="w-full h-10 pl-10 pr-4 rounded-lg border border-border bg-background text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
               />
             </div>
           </div>
@@ -1020,19 +1020,19 @@ const Doctors = () => {
                       {/* Actions */}
 
                       <td className="px-5 py-4">
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-1.5">
                           <button
                             className="cursor-pointer text-blue-500"
                             onClick={() => handleOpenUpdateModal(doctor)}
                           >
-                            Edit
+                            edit
                           </button>
 
                           <button
                             className="cursor-pointer text-red-500"
                             onClick={() => handleDelete(doctor)}
                           >
-                            Delete
+                            delete
                           </button>
                         </div>
                       </td>

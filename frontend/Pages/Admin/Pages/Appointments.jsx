@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import  { useMemo, useState } from "react";
 import { api } from "../../../services/api";
 import {
   Search,
@@ -50,204 +50,6 @@ const appointmentsData = [
     reason: "Chest pain and regular checkup",
     status: "Confirmed",
     createdAt: "2026-09-05",
-  },
-  {
-    id: 2,
-    patient: {
-      name: "Sara Ahmed",
-      email: "sara.ahmed@gmail.com",
-      phone: "+92 301 9876543",
-    },
-    doctor: {
-      name: "Dr. Fatima Noor",
-      specialization: "Dermatologist",
-    },
-    date: "2026-09-08",
-    time: "10:30 AM",
-    type: "In Person",
-    reason: "Skin allergy",
-    status: "Completed",
-    createdAt: "2026-09-04",
-  },
-  {
-    id: 3,
-    patient: {
-      name: "Hamza Malik",
-      email: "hamza.malik@gmail.com",
-      phone: "+92 302 4567890",
-    },
-    doctor: {
-      name: "Dr. Usman Tariq",
-      specialization: "Neurologist",
-    },
-    date: "2026-09-08",
-    time: "11:00 AM",
-    type: "Video Call",
-    reason: "Frequent headaches",
-    status: "Pending",
-    createdAt: "2026-09-07",
-  },
-  {
-    id: 4,
-    patient: {
-      name: "Ayesha Khan",
-      email: "ayesha.khan@gmail.com",
-      phone: "+92 303 1122334",
-    },
-    doctor: {
-      name: "Dr. Ahmed Raza",
-      specialization: "Cardiologist",
-    },
-    date: "2026-09-08",
-    time: "01:00 PM",
-    type: "In Person",
-    reason: "Blood pressure consultation",
-    status: "Confirmed",
-    createdAt: "2026-09-06",
-  },
-  {
-    id: 5,
-    patient: {
-      name: "Bilal Shah",
-      email: "bilal.shah@gmail.com",
-      phone: "+92 304 9988776",
-    },
-    doctor: {
-      name: "Dr. Maria Hassan",
-      specialization: "Pediatrician",
-    },
-    date: "2026-09-08",
-    time: "02:30 PM",
-    type: "In Person",
-    reason: "Child fever",
-    status: "Cancelled",
-    createdAt: "2026-09-05",
-  },
-  {
-    id: 6,
-    patient: {
-      name: "Hassan Ali",
-      email: "hassan.ali@gmail.com",
-      phone: "+92 305 4455667",
-    },
-    doctor: {
-      name: "Dr. Fatima Noor",
-      specialization: "Dermatologist",
-    },
-    date: "2026-09-09",
-    time: "09:30 AM",
-    type: "Video Call",
-    reason: "Acne consultation",
-    status: "Confirmed",
-    createdAt: "2026-09-07",
-  },
-  {
-    id: 7,
-    patient: {
-      name: "Maham Iqbal",
-      email: "maham.iqbal@gmail.com",
-      phone: "+92 306 7788990",
-    },
-    doctor: {
-      name: "Dr. Usman Tariq",
-      specialization: "Neurologist",
-    },
-    date: "2026-09-09",
-    time: "11:30 AM",
-    type: "In Person",
-    reason: "Migraine consultation",
-    status: "Pending",
-    createdAt: "2026-09-08",
-  },
-  {
-    id: 8,
-    patient: {
-      name: "Usman Ahmed",
-      email: "usman.ahmed@gmail.com",
-      phone: "+92 307 2233445",
-    },
-    doctor: {
-      name: "Dr. Ahmed Raza",
-      specialization: "Cardiologist",
-    },
-    date: "2026-09-09",
-    time: "03:00 PM",
-    type: "In Person",
-    reason: "Heart examination",
-    status: "Confirmed",
-    createdAt: "2026-09-07",
-  },
-  {
-    id: 9,
-    patient: {
-      name: "Zainab Fatima",
-      email: "zainab.fatima@gmail.com",
-      phone: "+92 308 6677889",
-    },
-    doctor: {
-      name: "Dr. Maria Hassan",
-      specialization: "Pediatrician",
-    },
-    date: "2026-09-10",
-    time: "10:00 AM",
-    type: "In Person",
-    reason: "Routine child checkup",
-    status: "Confirmed",
-    createdAt: "2026-09-08",
-  },
-  {
-    id: 10,
-    patient: {
-      name: "Saad Rauf",
-      email: "saad.rauf@gmail.com",
-      phone: "+92 309 3344556",
-    },
-    doctor: {
-      name: "Dr. Fatima Noor",
-      specialization: "Dermatologist",
-    },
-    date: "2026-09-10",
-    time: "12:00 PM",
-    type: "Video Call",
-    reason: "Skin infection",
-    status: "Cancelled",
-    createdAt: "2026-09-06",
-  },
-  {
-    id: 11,
-    patient: {
-      name: "Maryam Asif",
-      email: "maryam.asif@gmail.com",
-      phone: "+92 310 8899001",
-    },
-    doctor: {
-      name: "Dr. Usman Tariq",
-      specialization: "Neurologist",
-    },
-    date: "2026-09-11",
-    time: "09:00 AM",
-    type: "In Person",
-    reason: "Neurological consultation",
-    status: "Pending",
-    createdAt: "2026-09-08",
-  },
-  {
-    id: 12,
-    patient: {
-      name: "Omar Farooq",
-      email: "omar.farooq@gmail.com",
-      phone: "+92 311 5566778",
-    },
-    doctor: {
-      name: "Dr. Ahmed Raza",
-      specialization: "Cardiologist",
-    },
-    date: "2026-09-11",
-    time: "02:00 PM",
-    type: "In Person",
-    reason: "Follow-up appointment",
-    status: "Completed",
-    createdAt: "2026-09-07",
   },
 ];
 
@@ -327,14 +129,6 @@ const Appointments = () => {
 
   const totalAppointments = appointmentsData.length;
 
-  const confirmedAppointments = appointmentsData.filter(
-    (appointment) => appointment.status === "Confirmed"
-  ).length;
-
-  const pendingAppointments = appointmentsData.filter(
-    (appointment) => appointment.status === "Pending"
-  ).length;
-
   const cancelledAppointments = appointmentsData.filter(
     (appointment) => appointment.status === "Cancelled"
   ).length;
@@ -373,6 +167,53 @@ const Appointments = () => {
       .join("")
       .toUpperCase();
   };
+  
+  const handleGetAllAppointments = async () => {
+          try {
+              const response = await api.get(`/receptionist/appointment/get/all?page=${page}&limit=${limit}&search=${debouncedSearch}`)
+  
+              console.log(response)
+  
+  
+              setAppointments(response.appointments)
+              setTotalPages(response.totalPages)
+              setTotalAppointments(response.totalAppointments)
+  
+              const getWaitingStatus = response.getStatus.filter((appt) => (
+                  appt.status === 'waiting'
+              ))
+  
+  
+              const getCompletedStatus = response.getStatus.filter((appt) => (
+                  appt.status === 'completed'
+              ))
+  
+              console.log(getCompletedStatus)
+  
+  
+              setStatCards([
+                  {
+                      title: "Today's Appointments",
+                      value: response.totalAppointments,
+                      icon: CalendarDays
+                  },
+                  {
+                      title: "Waiting Now",
+                      value: getWaitingStatus.length,
+                      icon: CalendarDays
+                  },
+                  {
+                      title: "Completed",
+                      value: getCompletedStatus.length,
+                      icon: CheckCheck
+                  },
+              ])
+  
+  
+          } catch (error) {
+              console.log(error)
+          }
+      }
 
   return (
     <div className="w-full min-h-screen bg-background">
@@ -421,24 +262,12 @@ const Appointments = () => {
             STAT CARDS
         ================================================== */}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+        <div className="grid grid-cols-3 gap-4">
 
           <StatCard
             title="Total Appointments"
             value={totalAppointments}
             icon={CalendarDays}
-          />
-
-          <StatCard
-            title="Confirmed"
-            value={confirmedAppointments}
-            icon={CheckCircle2}
-          />
-
-          <StatCard
-            title="Pending"
-            value={pendingAppointments}
-            icon={Clock3}
           />
 
           <StatCard
@@ -1208,5 +1037,4 @@ const formatDate = (date) => {
 };
 
 export default Appointments;
-
 

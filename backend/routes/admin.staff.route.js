@@ -18,5 +18,4 @@ staffRouter.patch('/update/:staffId',verifyUser,updateStaff)
 staffRouter.delete('/delete/:staffId',verifyUser, deleteStaff)
 staffRouter.get('/get/receptionist',verifyUser, getReceptionist)
 
-
 //staff

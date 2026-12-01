@@ -1,6 +1,7 @@
 import Modal from '@mui/material/Modal';
 import { Autocomplete, TextField } from '@mui/material';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
     CalendarDays,
     Hourglass,
@@ -242,6 +243,8 @@ const BookingModal = ({ doctors, open, onClose, onSubmit, isSubmitting, submitEr
 
 
 const Receptionist = () => {
+    const navigate = useNavigate()
+
     /* Simple modal state: true opens the booking modal, false closes it */
     const [showBooking, setShowBooking] = useState(false);
     const [isBooking, setIsBooking] = useState(false);
@@ -286,15 +289,15 @@ const Receptionist = () => {
         try {
             const response = await api.get(`/staff/get/receptionist`)
             setReceptionistName(response.name)
-            
+
         } catch (error) {
             console.log(error)
         }
     }
 
-    useEffect(()=>{
+    useEffect(() => {
         getReceptionist()
-    },[])
+    }, [])
 
 
     // get all doctors
@@ -376,7 +379,7 @@ const Receptionist = () => {
     // get all appointments
     const handleGetAllAppointments = async () => {
         try {
-            const response = await api.get(`/receptionist/appointment/get/all?page=${page}&limit=${limit}&search=${debouncedSearch}`)
+            const response = await api.get(`/receptionist/appointment/get/today?page=${page}&limit=${limit}&search=${debouncedSearch}`)
 
             console.log(response)
 
@@ -476,6 +479,15 @@ const Receptionist = () => {
                 </div>
 
                 <div className="flex flex-wrap gap-3">
+                
+                        <button
+                            onClick={()=> navigate('/receptionist/appointments')}
+                            className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted cursor-pointer"
+                        >
+                            <ClipboardList size={16} />
+                            All appointments
+                        </button>
+
                     <button
                         onClick={() => setShowBooking(true)}
                         className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 cursor-pointer "

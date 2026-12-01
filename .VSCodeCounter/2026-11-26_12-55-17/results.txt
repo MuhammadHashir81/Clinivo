@@ -1,0 +1,132 @@
+Date : 2026-11-26 12:55:17
+Directory : d:\Mern stack\Clinivo\Clinivo
+Total : 67 files,  13509 codes, 356 comments, 2139 blanks, all 16004 lines
+
+Languages
++----------------+------------+------------+------------+------------+------------+
+| language       | files      | code       | comment    | blank      | total      |
++----------------+------------+------------+------------+------------+------------+
+| JSON           |          4 |      5,912 |          0 |          4 |      5,916 |
+| JavaScript JSX |         22 |      5,839 |        301 |      1,548 |      7,688 |
+| JavaScript     |         30 |      1,680 |         55 |        568 |      2,303 |
+| XML            |          4 |         27 |          0 |          2 |         29 |
+| PostCSS        |          2 |         24 |          0 |          7 |         31 |
+| HTML           |          1 |         12 |          0 |          1 |         13 |
+| Markdown       |          1 |          9 |          0 |          8 |         17 |
+| Dotenv         |          3 |          6 |          0 |          1 |          7 |
++----------------+------------+------------+------------+------------+------------+
+
+Directories
++--------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| path                                                                           | files      | code       | comment    | blank      | total      |
++--------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| .                                                                              |         67 |     13,509 |        356 |      2,139 |     16,004 |
+| backend                                                                        |         28 |      2,714 |         40 |        469 |      3,223 |
+| backend (Files)                                                                |          4 |      1,353 |          0 |         11 |      1,364 |
+| backend\config                                                                 |          1 |         12 |          0 |          6 |         18 |
+| backend\controllers                                                            |          6 |      1,042 |         35 |        358 |      1,435 |
+| backend\middleware                                                             |          2 |         23 |          0 |          6 |         29 |
+| backend\models                                                                 |          5 |        173 |          0 |         53 |        226 |
+| backend\routes                                                                 |          6 |         44 |          4 |         19 |         67 |
+| backend\utils                                                                  |          1 |         19 |          0 |          9 |         28 |
+| backend\validations                                                            |          3 |         48 |          1 |          7 |         56 |
+| frontend                                                                       |         39 |     10,795 |        316 |      1,670 |     12,781 |
+| frontend (Files)                                                               |          7 |      4,650 |          1 |         17 |      4,668 |
+| frontend\Pages                                                                 |         19 |      5,724 |        285 |      1,493 |      7,502 |
+| frontend\Pages (Files)                                                         |          1 |         48 |          5 |         17 |         70 |
+| frontend\Pages\Admin                                                           |          8 |      3,512 |        217 |      1,085 |      4,814 |
+| frontend\Pages\Admin (Files)                                                   |          1 |         90 |          7 |         38 |        135 |
+| frontend\Pages\Admin\Pages                                                     |          7 |      3,422 |        210 |      1,047 |      4,679 |
+| frontend\Pages\Doctor                                                          |          2 |        991 |         30 |        117 |      1,138 |
+| frontend\Pages\Doctor (Files)                                                  |          1 |        892 |         30 |         89 |      1,011 |
+| frontend\Pages\Doctor\Pages                                                    |          1 |         99 |          0 |         28 |        127 |
+| frontend\Pages\Home                                                            |          6 |        492 |          5 |         98 |        595 |
+| frontend\Pages\Home (Files)                                                    |          1 |        113 |          4 |         31 |        148 |
+| frontend\Pages\Home\Components                                                 |          5 |        379 |          1 |         67 |        447 |
+| frontend\Pages\Receptionist                                                    |          2 |        681 |         28 |        176 |        885 |
+| frontend\Pages\Receptionist (Files)                                            |          1 |        577 |         28 |        143 |        748 |
+| frontend\Pages\Receptionist\Pages                                              |          1 |        104 |          0 |         33 |        137 |
+| frontend\public                                                                |          2 |         25 |          0 |          1 |         26 |
+| frontend\services                                                              |          1 |         74 |          7 |         27 |        108 |
+| frontend\src                                                                   |         10 |        322 |         23 |        132 |        477 |
+| frontend\src (Files)                                                           |          5 |        109 |         12 |         47 |        168 |
+| frontend\src\Components                                                        |          1 |         30 |          4 |         16 |         50 |
+| frontend\src\assets                                                            |          2 |          2 |          0 |          1 |          3 |
+| frontend\src\store                                                             |          2 |        181 |          7 |         68 |        256 |
+| frontend\src\store (Files)                                                     |          1 |          7 |          0 |          1 |          8 |
+| frontend\src\store\slices                                                      |          1 |        174 |          7 |         67 |        248 |
++--------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+
+Files
++--------------------------------------------------------------------------------+----------------+------------+------------+------------+------------+
+| filename                                                                       | language       | code       | comment    | blank      | total      |
++--------------------------------------------------------------------------------+----------------+------------+------------+------------+------------+
+| d:\Mern stack\Clinivo\Clinivo\backend\.env                                     | Dotenv         |          5 |          0 |          0 |          5 |
+| d:\Mern stack\Clinivo\Clinivo\backend\config\db.js                             | JavaScript     |         12 |          0 |          6 |         18 |
+| d:\Mern stack\Clinivo\Clinivo\backend\controllers\admin.auth.controller.js     | JavaScript     |         96 |          9 |         28 |        133 |
+| d:\Mern stack\Clinivo\Clinivo\backend\controllers\admin.staff.controller.js    | JavaScript     |        632 |         18 |        196 |        846 |
+| d:\Mern stack\Clinivo\Clinivo\backend\controllers\clinic.controller.js         | JavaScript     |         34 |          0 |         20 |         54 |
+| d:\Mern stack\Clinivo\Clinivo\backend\controllers\doctor.controller.js         | JavaScript     |         20 |          0 |          9 |         29 |
+| d:\Mern stack\Clinivo\Clinivo\backend\controllers\receptionist.controller.js   | JavaScript     |        139 |          3 |         40 |        182 |
+| d:\Mern stack\Clinivo\Clinivo\backend\controllers\user.auth.controller.js      | JavaScript     |        121 |          5 |         65 |        191 |
+| d:\Mern stack\Clinivo\Clinivo\backend\index.js                                 | JavaScript     |         35 |          0 |          9 |         44 |
+| d:\Mern stack\Clinivo\Clinivo\backend\middleware\AuthMiddleware.js             | JavaScript     |         15 |          0 |          5 |         20 |
+| d:\Mern stack\Clinivo\Clinivo\backend\middleware\IsAdmin.js                    | JavaScript     |          8 |          0 |          1 |          9 |
+| d:\Mern stack\Clinivo\Clinivo\backend\models\appointment.schema.js             | JavaScript     |         51 |          0 |         13 |         64 |
+| d:\Mern stack\Clinivo\Clinivo\backend\models\clinic.schema.js                  | JavaScript     |         22 |          0 |          8 |         30 |
+| d:\Mern stack\Clinivo\Clinivo\backend\models\doctor.schema.js                  | JavaScript     |         39 |          0 |         14 |         53 |
+| d:\Mern stack\Clinivo\Clinivo\backend\models\receptionist.schema.js            | JavaScript     |         33 |          0 |          6 |         39 |
+| d:\Mern stack\Clinivo\Clinivo\backend\models\user.schema.js                    | JavaScript     |         28 |          0 |         12 |         40 |
+| d:\Mern stack\Clinivo\Clinivo\backend\package-lock.json                        | JSON           |      1,291 |          0 |          1 |      1,292 |
+| d:\Mern stack\Clinivo\Clinivo\backend\package.json                             | JSON           |         22 |          0 |          1 |         23 |
+| d:\Mern stack\Clinivo\Clinivo\backend\routes\admin.route.js                    | JavaScript     |          6 |          2 |          4 |         12 |
+| d:\Mern stack\Clinivo\Clinivo\backend\routes\admin.staff.route.js              | JavaScript     |         13 |          2 |          7 |         22 |
+| d:\Mern stack\Clinivo\Clinivo\backend\routes\clinic.route.js                   | JavaScript     |          5 |          0 |          1 |          6 |
+| d:\Mern stack\Clinivo\Clinivo\backend\routes\doctor.route.js                   | JavaScript     |          4 |          0 |          2 |          6 |
+| d:\Mern stack\Clinivo\Clinivo\backend\routes\receptionist.route.js             | JavaScript     |          7 |          0 |          3 |         10 |
+| d:\Mern stack\Clinivo\Clinivo\backend\routes\user.auth.route.js                | JavaScript     |          9 |          0 |          2 |         11 |
+| d:\Mern stack\Clinivo\Clinivo\backend\utils\Generate_Token.js                  | JavaScript     |         19 |          0 |          9 |         28 |
+| d:\Mern stack\Clinivo\Clinivo\backend\validations\ClinicValidation.js          | JavaScript     |         12 |          0 |          1 |         13 |
+| d:\Mern stack\Clinivo\Clinivo\backend\validations\DoctorFormValidation.js      | JavaScript     |         30 |          0 |          1 |         31 |
+| d:\Mern stack\Clinivo\Clinivo\backend\validations\authSchema.js                | JavaScript     |          6 |          1 |          5 |         12 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\.env                                    | Dotenv         |          1 |          0 |          0 |          1 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\Pages\Admin\Admin.jsx                   | JavaScript JSX |         90 |          7 |         38 |        135 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\Pages\Admin\Pages\Appointments.jsx      | JavaScript JSX |        875 |         78 |        260 |      1,213 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\Pages\Admin\Pages\Clinic.jsx            | JavaScript JSX |         92 |          0 |         34 |        126 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\Pages\Admin\Pages\Dashboard.jsx         | JavaScript JSX |        420 |         10 |         55 |        485 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\Pages\Admin\Pages\Doctors.jsx           | JavaScript JSX |        960 |         48 |        190 |      1,198 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\Pages\Admin\Pages\Receptionists.jsx     | JavaScript JSX |        884 |         74 |        447 |      1,405 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\Pages\Admin\Pages\Signin.jsx            | JavaScript JSX |         93 |          0 |         30 |        123 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\Pages\Admin\Pages\Signup.jsx            | JavaScript JSX |         98 |          0 |         31 |        129 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\Pages\Doctor\Doctor.jsx                 | JavaScript JSX |        892 |         30 |         89 |      1,011 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\Pages\Doctor\Pages\Signin.jsx           | JavaScript JSX |         99 |          0 |         28 |        127 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\Pages\Home\Components\DeserveBetter.jsx | JavaScript JSX |         22 |          0 |          6 |         28 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\Pages\Home\Components\Features.jsx      | JavaScript JSX |         77 |          1 |         14 |         92 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\Pages\Home\Components\Footer.jsx        | JavaScript JSX |         92 |          0 |         23 |        115 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\Pages\Home\Components\HowITWorks.jsx    | JavaScript JSX |         53 |          0 |         13 |         66 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\Pages\Home\Components\Pricing.jsx       | JavaScript JSX |        135 |          0 |         11 |        146 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\Pages\Home\Home.jsx                     | JavaScript JSX |        113 |          4 |         31 |        148 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\Pages\Receptionist\Pages\Signin.jsx     | JavaScript JSX |        104 |          0 |         33 |        137 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\Pages\Receptionist\Receptionist.jsx     | JavaScript JSX |        577 |         28 |        143 |        748 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\Pages\Unauthorized.jsx                  | JavaScript JSX |         48 |          5 |         17 |         70 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\README.md                               | Markdown       |          9 |          0 |          8 |         17 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\eslint.config.js                        | JavaScript     |         20 |          0 |          2 |         22 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\index.html                              | HTML           |         12 |          0 |          1 |         13 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\package-lock.json                       | JSON           |      4,554 |          0 |          1 |      4,555 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\package.json                            | JSON           |         45 |          0 |          1 |         46 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\public\favicon.svg                      | XML            |          1 |          0 |          0 |          1 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\public\icons.svg                        | XML            |         24 |          0 |          1 |         25 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\services\api.js                         | JavaScript     |         74 |          7 |         27 |        108 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\src\.env                                | Dotenv         |          0 |          0 |          1 |          1 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\src\App.css                             | PostCSS        |          0 |          0 |          1 |          1 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\src\App.jsx                             | JavaScript JSX |         69 |         12 |         36 |        117 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\src\Components\ProtectedRoute.jsx       | JavaScript JSX |         30 |          4 |         16 |         50 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\src\assets\react.svg                    | XML            |          1 |          0 |          0 |          1 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\src\assets\vite.svg                     | XML            |          1 |          0 |          1 |          2 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\src\index.css                           | PostCSS        |         24 |          0 |          6 |         30 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\src\main.jsx                            | JavaScript JSX |         16 |          0 |          3 |         19 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\src\store\slices\authSlice.js           | JavaScript     |        174 |          7 |         67 |        248 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\src\store\store.js                      | JavaScript     |          7 |          0 |          1 |          8 |
+| d:\Mern stack\Clinivo\Clinivo\frontend\vite.config.js                          | JavaScript     |          9 |          1 |          4 |         14 |
+| Total                                                                          |                |     13,509 |        356 |      2,139 |     16,004 |
++--------------------------------------------------------------------------------+----------------+------------+------------+------------+------------+
