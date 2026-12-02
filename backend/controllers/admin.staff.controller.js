@@ -162,11 +162,15 @@ export const loginStaff = async (req, res) => {
         }
 
 
+        console.log('this is staff id ',staff._id)
+
         // Generate tokens
         const accessToken = userAccessToken(
             staff._id,
             staff.role
         );
+
+
 
         const refreshToken = userRefreshToken(
             staff._id

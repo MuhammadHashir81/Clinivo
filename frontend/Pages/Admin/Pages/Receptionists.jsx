@@ -86,7 +86,7 @@ const Receptionists = () => {
 
 
   const handleCreateReceptionist = async (e) => {
-
+  console.log('clickng')
     e.preventDefault();
 
     try {

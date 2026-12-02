@@ -147,7 +147,6 @@ const AllAppointments = () => {
                 setStatus(event.target.value);
                 setPage(1);
               }}
-              aria-label="Filter by status"
               className="h-10 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary"
             >
               <option value="">All statuses</option>

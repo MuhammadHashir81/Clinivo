@@ -1,15 +1,13 @@
-import  { useMemo, useState } from "react";
+import  { useMemo, useState, useEffect } from "react";
 import { api } from "../../../services/api";
+import { useCallback } from "react";
 import {
   Search,
   MoreHorizontal,
   CalendarDays,
   Clock3,
-  Users,
   UserCheck,
   UserX,
-  CheckCircle2,
-  XCircle,
   Eye,
   Edit,
   Trash2,
@@ -24,8 +22,6 @@ import {
 import {
   Modal,
   Box,
-  TextField,
-  MenuItem,
 } from "@mui/material";
 
 // ======================================================
@@ -52,6 +48,8 @@ const appointmentsData = [
     createdAt: "2026-09-05",
   },
 ];
+
+
 
 // ======================================================
 // FILTER OPTIONS
@@ -81,70 +79,61 @@ const Appointments = () => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All Status");
   const [doctorFilter, setDoctorFilter] = useState("All Doctors");
-  const [dateFilter, setDateFilter] = useState("");
 
   const [openViewModal, setOpenViewModal] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState(null);
+  const [loading,setLoading] = useState(false)
+  const [appointments,setAppointments] = useState([])
+  const [totalAppointments,setTotalAppointments] = useState("")
+  const [page,setPage] = useState(1)
+  const [error,setError] = useState(false)
+  const [debouncedSearch,setDebouncedSearch] = useState('')
+  const [date,setDate] = useState('')
 
-  // ====================================================
-  // FILTER APPOINTMENTS
-  // ====================================================
+  const PAGE_LIMIT = 10
 
-  const filteredAppointments = useMemo(() => {
-    return appointmentsData.filter((appointment) => {
-      const searchValue = search.toLowerCase();
 
-      const matchesSearch =
-        appointment.patient.name.toLowerCase().includes(searchValue) ||
-        appointment.patient.email.toLowerCase().includes(searchValue) ||
-        appointment.patient.phone.includes(searchValue) ||
-        appointment.doctor.name.toLowerCase().includes(searchValue) ||
-        appointment.doctor.specialization
-          .toLowerCase()
-          .includes(searchValue);
 
-      const matchesStatus =
-        statusFilter === "All Status" ||
-        appointment.status === statusFilter;
+    const fetchAppointments = useCallback(async () => {
+    setLoading(true);
+    setError("");
 
-      const matchesDoctor =
-        doctorFilter === "All Doctors" ||
-        appointment.doctor.name === doctorFilter;
+    try {
+      const response = await api.get("/receptionist/appointment/get/all", {
+        params: {
+          page,
+          limit: PAGE_LIMIT,
+          search: debouncedSearch,
+          status,
+          date,
+        },
 
-      const matchesDate =
-        !dateFilter || appointment.date === dateFilter;
+      });
 
-      return (
-        matchesSearch &&
-        matchesStatus &&
-        matchesDoctor &&
-        matchesDate
+      console.log(response)
+
+      setAppointments(response.appointments ?? []);
+      setTotalAppointments(response.totalAppointments)
+
+      const completed = response.getStatus.filter((s)=> s.status === 'completed')
+      const cancelled = response.getStatus.filter((s)=> s.status === 'cancelled')
+      
+    } catch (fetchError) {
+      setError(
+        fetchError.response?.data?.message ||
+          fetchError.response?.data?.error ||
+          "Could not load appointments. Please try again."
       );
-    });
-  }, [search, statusFilter, doctorFilter, dateFilter]);
+    } finally {
+      setLoading(false);
+    }
+  }, [page, debouncedSearch, status, date]);
 
-  // ====================================================
-  // STATISTICS
-  // ====================================================
 
-  const totalAppointments = appointmentsData.length;
+  useEffect(()=>{
+      fetchAppointments()
+  },[fetchAppointments])
 
-  const cancelledAppointments = appointmentsData.filter(
-    (appointment) => appointment.status === "Cancelled"
-  ).length;
-
-  const completedAppointments = appointmentsData.filter(
-    (appointment) => appointment.status === "Completed"
-  ).length;
-
-  // ====================================================
-  // VIEW APPOINTMENT
-  // ====================================================
-
-  const handleViewAppointment = (appointment) => {
-    setSelectedAppointment(appointment);
-    setOpenViewModal(true);
-  };
 
   // ====================================================
   // CLOSE MODAL
@@ -168,53 +157,6 @@ const Appointments = () => {
       .toUpperCase();
   };
   
-  const handleGetAllAppointments = async () => {
-          try {
-              const response = await api.get(`/receptionist/appointment/get/all?page=${page}&limit=${limit}&search=${debouncedSearch}`)
-  
-              console.log(response)
-  
-  
-              setAppointments(response.appointments)
-              setTotalPages(response.totalPages)
-              setTotalAppointments(response.totalAppointments)
-  
-              const getWaitingStatus = response.getStatus.filter((appt) => (
-                  appt.status === 'waiting'
-              ))
-  
-  
-              const getCompletedStatus = response.getStatus.filter((appt) => (
-                  appt.status === 'completed'
-              ))
-  
-              console.log(getCompletedStatus)
-  
-  
-              setStatCards([
-                  {
-                      title: "Today's Appointments",
-                      value: response.totalAppointments,
-                      icon: CalendarDays
-                  },
-                  {
-                      title: "Waiting Now",
-                      value: getWaitingStatus.length,
-                      icon: CalendarDays
-                  },
-                  {
-                      title: "Completed",
-                      value: getCompletedStatus.length,
-                      icon: CheckCheck
-                  },
-              ])
-  
-  
-          } catch (error) {
-              console.log(error)
-          }
-      }
-
   return (
     <div className="w-full min-h-screen bg-background">
 
@@ -244,7 +186,7 @@ const Appointments = () => {
               />
 
               <span className="text-sm text-foreground">
-                {filteredAppointments.length} appointments
+                 appointments
               </span>
             </div>
 
@@ -272,13 +214,13 @@ const Appointments = () => {
 
           <StatCard
             title="Completed"
-            value={completedAppointments}
+            value={"completedAppointments"}
             icon={UserCheck}
           />
 
           <StatCard
             title="Cancelled"
-            value={cancelledAppointments}
+            value={"cancelledAppointments"}
             icon={UserX}
           />
 
@@ -356,15 +298,15 @@ const Appointments = () => {
 
                 <input
                   type="date"
-                  value={dateFilter}
-                  onChange={(e) => setDateFilter(e.target.value)}
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
                   className="h-10 pl-9 pr-3 rounded-lg border border-border bg-background text-sm text-foreground outline-none focus:border-primary"
                 />
 
               </div>
 
               {/* Clear Filters */}
-
+{/* 
               {(search ||
                 statusFilter !== "All Status" ||
                 doctorFilter !== "All Doctors" ||
@@ -380,7 +322,7 @@ const Appointments = () => {
                 >
                   Clear
                 </button>
-              )}
+              )} */}
 
             </div>
 
@@ -426,8 +368,8 @@ const Appointments = () => {
 
               <tbody>
 
-                {filteredAppointments.length > 0 ? (
-                  filteredAppointments.map((appointment) => (
+                {appointments.length > 0 ? (
+                  appointments.map((appointment) => (
 
                     <tr
                       key={appointment.id}
@@ -558,11 +500,6 @@ const Appointments = () => {
                         <div className="flex items-center justify-end gap-1">
 
                           <button
-                            onClick={() =>
-                              handleViewAppointment(
-                                appointment
-                              )
-                            }
                             className="w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition"
                             title="View appointment"
                           >
@@ -645,7 +582,7 @@ const Appointments = () => {
             <p className="text-sm text-muted-foreground">
               Showing{" "}
               <span className="font-medium text-foreground">
-                {filteredAppointments.length}
+                {appointments.length}
               </span>{" "}
               of{" "}
               <span className="font-medium text-foreground">

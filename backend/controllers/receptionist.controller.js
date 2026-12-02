@@ -15,6 +15,7 @@ endOfDay.setHours(23, 59, 59, 999);
 const handleAppointment = async (req, res) => {
     try {
         const { userId } = req
+        console.log(userId)
 
         const clinicId = await Receptionist.findOne({ userId }).select('clinicId')
 
@@ -176,7 +177,10 @@ const handleGetTodayAppointments = async (req, res) => {
 // get all appointments 
 const handleGetAllAppointments = async (req, res) => {
 
+
     const { userId } = req
+
+    console.log(userId)
 
     const page = Number(req.query.page) || 1;
     const limit = Number(req.query.limit) || 10;
@@ -184,8 +188,6 @@ const handleGetAllAppointments = async (req, res) => {
     const search = req.query.search || "";
 
     const result = await Receptionist.aggregate([
-
-
 
         {
             $match: {
@@ -285,13 +287,14 @@ const handleGetAllAppointments = async (req, res) => {
     ]);
 
     const appointments = result[0].appointments
-    const totalAppointments = result[0].totalAppointments[0].count
+    const totalAppointments = result[0].totalAppointments[0]?.count
     const statusCounts = result[0].statusCounts
     const totalPages = Math.ceil(totalAppointments / limit);
 
 
 
     const clinic = await Receptionist.findOne({ userId }).select('clinicId');
+
 
 
 
