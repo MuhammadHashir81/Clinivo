@@ -24,14 +24,21 @@ app.use(cookieParser());
 const corsOptions = {
    origin: apiUrl,
    credentials: true,
-
+       methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  
 }
 app.use(cors(corsOptions))
 connectDB()
 
+
 app.get('/', (req, res) => {
   res.send('Hello World!');
 });
+
+
+
+console.log("API URL:", process.env.API_URL);
+console.log("PORT:", process.env.PORT);
 
 app.use('/auth',authRouter)
 app.use('/admin',adminRouter)

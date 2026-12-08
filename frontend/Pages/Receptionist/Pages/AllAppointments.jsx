@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Clock3,
   Eye,
+  Loader,
   Search,
   Stethoscope,
   UserRound,
@@ -19,7 +20,6 @@ const PAGE_LIMIT = 10;
 
 const AllAppointments = () => {
   const [appointments, setAppointments] = useState([]);
-  const [statusCounts, setStatusCounts] = useState({});
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [status, setStatus] = useState("");
@@ -33,6 +33,8 @@ const AllAppointments = () => {
   const [waiting,setWaiting] = useState(0)
   const [completed,setCompleted] = useState(0)
   const [cancelled,setCancelled] = useState(0)
+  const [totalAppointmentsStat, setTotalAppointmentsStat] = useState(0)
+  
 
   useEffect(() => {
     const timeout = setTimeout(() => setDebouncedSearch(search.trim()), 300);
@@ -58,6 +60,7 @@ const AllAppointments = () => {
       console.log(response)
 
       setAppointments(response.appointments ?? []);
+      setTotalAppointmentsStat(response.totalAppointmentsStat.length)
 
       const waiting = response.getStatus.filter((s)=> s.status === 'waiting' )
       const completed = response.getStatus.filter((s)=> s.status === 'completed')
@@ -117,7 +120,7 @@ const AllAppointments = () => {
 
       <div className="mx-auto max-w-7xl space-y-6 px-5 py-6">
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <SummaryCard title="Matching appointments" value={totalAppointments} icon={Users} />
+          <SummaryCard title="Matching appointments" value={totalAppointmentsStat} icon={Users} />
           <SummaryCard title="Waiting" value={waiting.length} icon={Clock3} />
           <SummaryCard title="Completed" value={completed.length} icon={CalendarDays} />
           <SummaryCard title="Cancelled" value={cancelled?.length} icon={X} />
@@ -191,7 +194,7 @@ const AllAppointments = () => {
               </thead>
               <tbody>
                 {loading ? (
-                  <TableMessage>Loading appointments…</TableMessage>
+                  <TableMessage><Loader/></TableMessage>
                 ) : error ? (
                   <TableMessage>
                     <span>{error}</span>

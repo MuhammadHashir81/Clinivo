@@ -24,14 +24,15 @@ import {
     Activity,
     Timer,
     Send,
-    LogOut 
+    LogOut,
+    User,
+    CheckCheck
 } from 'lucide-react';
 
 /* -------------------------------------------------------------------------- */
 /*  Mock data — replace with API calls (GET /doctor/appointments?date=today)   */
 /* -------------------------------------------------------------------------- */
 
-const TOTAL_PATIENTS = 124;
 
 const INITIAL_APPOINTMENTS = [
     {
@@ -182,6 +183,7 @@ const AVAILABILITY_OPTIONS = [
     { key: 'off', label: 'Off duty', dot: 'bg-red-500' },
 ];
 
+
 /* -------------------------------------------------------------------------- */
 /*  Helpers                                                                    */
 /* -------------------------------------------------------------------------- */
@@ -194,13 +196,6 @@ const formatTime = (hhmm) => {
     const suffix = h >= 12 ? 'PM' : 'AM';
     const hour = h % 12 === 0 ? 12 : h % 12;
     return `${String(hour).padStart(2, '0')}:${String(m).padStart(2, '0')} ${suffix}`;
-};
-
-const formatElapsed = (ms) => {
-    const totalSeconds = Math.max(0, Math.floor(ms / 1000));
-    const m = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
-    const s = String(totalSeconds % 60).padStart(2, '0');
-    return `${m}:${s}`;
 };
 
 const getGreeting = () => {
@@ -411,7 +406,7 @@ const ConsultationModal = ({ appointment, onClose, onSave }) => {
 /*  Dashboard                                                                  */
 /* -------------------------------------------------------------------------- */
 
-const Doctor = ({ doctorName = 'Doctor' }) => {
+const Doctor = () => {
     const [appointments, setAppointments] = useState(INITIAL_APPOINTMENTS);
     const [followUps, setFollowUps] = useState(INITIAL_FOLLOW_UPS);
     const [activity, setActivity] = useState(INITIAL_ACTIVITY);
@@ -420,15 +415,88 @@ const Doctor = ({ doctorName = 'Doctor' }) => {
     const [availability, setAvailability] = useState('available');
     const [finishing, setFinishing] = useState(null);
     const [now, setNow] = useState(Date.now());
+    const [stats, setStats] = useState([])
+    const [doctorName, setDoctorName] = useState('')
+    const [doctorId,setDoctorId] = useState('')
 
     const inProgress = appointments.find((a) => a.status === 'in-progress') || null;
 
-    /* Live timer only while a consultation is running */
+    // get all appointments    
+    const getAllAppointments = async () => {
+        try {
+            const result = await api.get('/doctor/get/all/appointments')
+            console.log(result)
+
+            setStats([
+                {
+                    title: 'Total Appointments',
+                    value: result.appointments?.length ?? 0,
+                    icon: CalendarDays
+                },
+                {
+                    title: 'Waiting',
+                    value: result.waiting?.length ?? 0,
+                    icon: CalendarDays
+
+                },
+                {
+                    title: 'Completed',
+                    value: result.completed?.length ?? 0,
+                    icon: CheckCheck
+
+                }
+            ])
+            console.log(result)
+        } catch (error) {
+            console.log(error)
+        }
+
+    }
+
+
+    console.log(stats)
+
     useEffect(() => {
-        if (!inProgress) return undefined;
-        const id = setInterval(() => setNow(Date.now()), 1000);
-        return () => clearInterval(id);
-    }, [inProgress]);
+        getAllAppointments()
+    }, [])
+
+
+
+
+     // get doctor's name 
+    const getDoctorName = async () => {
+        try {
+            const response = await api.get('/doctor/get')
+            setDoctorName(response.doctorName)
+            setDoctorId(response.user?._id)
+            console.log(response)
+        } catch (error) {
+            console.log(error)
+        }
+    }
+
+    useEffect(() => {
+        getDoctorName()
+    }, [])
+
+
+    console.log(doctorName)
+    console.log(doctorId)
+
+
+    const updateDoctorStatus = async (status) => {
+        try {
+            const response = await api.patch(`/staff/update/${doctorId}`,
+                { status }
+            )
+            console.log(response)
+        } catch (error) {
+            console.log(error)
+        }
+    }
+
+
+
 
     const logActivity = (text) =>
         setActivity((prev) => [{ id: crypto.randomUUID(), text, time: 'Just now' }, ...prev].slice(0, 6));
@@ -477,22 +545,9 @@ const Doctor = ({ doctorName = 'Doctor' }) => {
         setFinishing(null);
     };
 
-    const sendReminder = (id) => {
-        const item = followUps.find((f) => f.id === id);
-        setFollowUps((prev) => prev.map((f) => (f.id === id ? { ...f, reminded: true } : f)));
-        if (item) logActivity(`Reminder sent to ${item.patient}`);
-    };
+
 
     /* Derived data */
-    const stats = useMemo(() => {
-        const active = appointments.filter((a) => a.status !== 'cancelled');
-        return [
-            { title: "Today's Appointments", value: active.length, icon: CalendarDays },
-            { title: 'Waiting Now', value: appointments.filter((a) => a.status === 'waiting').length, icon: Hourglass },
-            { title: 'Completed', value: appointments.filter((a) => a.status === 'completed').length, icon: CheckCircle },
-            
-        ];
-    }, [appointments]);
 
     const counts = useMemo(
         () => ({
@@ -528,8 +583,6 @@ const Doctor = ({ doctorName = 'Doctor' }) => {
     }, [appointments]);
 
     const slots = useMemo(() => buildSlots(appointments), [appointments]);
-    const freeSlots = slots.filter((s) => !s.booked).length;
-    const maxWeek = Math.max(...WEEK_LOAD.map((d) => d.count));
 
     const today = new Date().toLocaleDateString('en-PK', {
         weekday: 'long',
@@ -541,11 +594,12 @@ const Doctor = ({ doctorName = 'Doctor' }) => {
     const canStart = !inProgress && availability !== 'off';
 
 
-    const handleLogout = async() => {
+    const handleLogout = async () => {
         try {
             const result = await api.post('/auth/logout')
-            
-            console.log(result) 
+            window.location.reload()
+
+            console.log(result)
         } catch (error) {
             console.log(error)
         }
@@ -559,7 +613,7 @@ const Doctor = ({ doctorName = 'Doctor' }) => {
                     <div className="flex items-center gap-2">
                         <Stethoscope size={24} className="text-primary" />
                         <h1 className="text-2xl font-semibold text-foreground">
-                            {getGreeting()}, {doctorName}
+                            {getGreeting()}, Dr {doctorName}
                         </h1>
                     </div>
                     <p className="mt-2 text-sm text-muted-foreground">
@@ -569,35 +623,31 @@ const Doctor = ({ doctorName = 'Doctor' }) => {
 
                 {/* Availability toggle — controls whether patients can book new slots */}
                 <div
-                    role="radiogroup"
-                    aria-label="Availability"
                     className="inline-flex rounded-lg border border-border bg-card p-1"
                 >
                     {AVAILABILITY_OPTIONS.map((opt) => (
                         <button
                             key={opt.key}
                             role="radio"
-                            aria-checked={availability === opt.key}
-                            onClick={() => setAvailability(opt.key)}
-                            className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition ${
-                                availability === opt.key
-                                    ? 'bg-secondary text-primary'
-                                    : 'text-muted-foreground hover:text-foreground'
-                            }`}
+                            onClick={() => updateDoctorStatus(opt.key) }
+                            className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition ${availability === opt.key
+                                ? 'bg-secondary text-primary'
+                                : 'text-muted-foreground hover:text-foreground'
+                                }`}
                         >
                             <span className={`h-2 w-2 rounded-full ${opt.dot}`} />
                             {opt.label}
                         </button>
                     ))}
-                    
-                <div className=''>
 
-                <button onClick={handleLogout} 
-                className='bg-red-500 text-white rounded-lg px-2.5 py-1.5 text-sm '>
-                    logout
-                </button>
-                </div>
-                    
+                    <div className=''>
+
+                        <button onClick={handleLogout}
+                            className='bg-red-500 text-white rounded-lg px-2.5 py-1.5 text-sm '>
+                            logout
+                        </button>
+                    </div>
+
                 </div>
             </div>
 
@@ -642,12 +692,7 @@ const Doctor = ({ doctorName = 'Doctor' }) => {
                         </div>
 
                         <div className="flex items-center gap-4">
-                            <div className="flex items-center gap-2 text-card-foreground">
-                                <Timer size={18} className="text-primary" />
-                                <span className="text-lg font-semibold tabular-nums">
-                                    {formatElapsed(now - inProgress.startedAt)}
-                                </span>
-                            </div>
+
                             <button
                                 onClick={() => setFinishing(inProgress)}
                                 className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
@@ -709,7 +754,7 @@ const Doctor = ({ doctorName = 'Doctor' }) => {
             </div>
 
             {/* Main Content */}
-            <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <div className="mt-6 ">
                 {/* Today's Appointments */}
                 <div className="rounded-xl border border-border bg-card lg:col-span-2">
                     <div className="flex items-center justify-between border-b border-border p-5">
@@ -747,11 +792,10 @@ const Doctor = ({ doctorName = 'Doctor' }) => {
                                 <button
                                     key={f.key}
                                     onClick={() => setFilter(f.key)}
-                                    className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                                        filter === f.key
-                                            ? 'bg-primary text-primary-foreground'
-                                            : 'bg-muted text-muted-foreground hover:text-foreground'
-                                    }`}
+                                    className={`rounded-full px-3 py-1 text-xs font-medium transition ${filter === f.key
+                                        ? 'bg-primary text-primary-foreground'
+                                        : 'bg-muted text-muted-foreground hover:text-foreground'
+                                        }`}
                                 >
                                     {f.label} ({counts[f.key]})
                                 </button>
@@ -819,8 +863,8 @@ const Doctor = ({ doctorName = 'Doctor' }) => {
                                                         inProgress
                                                             ? 'Finish the current consultation first'
                                                             : availability === 'off'
-                                                              ? 'You are marked off duty'
-                                                              : 'Start consultation'
+                                                                ? 'You are marked off duty'
+                                                                : 'Start consultation'
                                                     }
                                                     aria-label={`Start consultation with ${appointment.patient}`}
                                                     className="rounded-lg bg-primary p-2 text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
@@ -848,6 +892,7 @@ const Doctor = ({ doctorName = 'Doctor' }) => {
 
                                         {appointment.status === 'in-progress' && (
                                             <button
+
                                                 onClick={() => setFinishing(appointment)}
                                                 className="rounded-lg border border-primary px-3 py-1.5 text-xs font-medium text-primary hover:bg-secondary"
                                             >
@@ -861,140 +906,6 @@ const Doctor = ({ doctorName = 'Doctor' }) => {
                     </div>
                 </div>
 
-                {/* Right rail */}
-                <div className="space-y-6">
-                    {/* Quick Actions */}
-                    <div className="rounded-xl border border-border bg-card p-5">
-                        <h2 className="font-semibold text-card-foreground">Quick Actions</h2>
-                        <p className="mt-1 text-sm text-muted-foreground">Quickly access your common tasks.</p>
-
-                        <div className="mt-5 space-y-3">
-                            <button className="flex w-full items-center gap-3 rounded-lg border border-border p-4 text-left transition hover:bg-muted">
-                                <div className="rounded-lg bg-secondary p-2">
-                                    <CalendarDays size={20} className="text-primary" />
-                                </div>
-                                <div>
-                                    <p className="text-sm font-medium text-card-foreground">View Appointments</p>
-                                    <p className="text-xs text-muted-foreground">Manage your schedule</p>
-                                </div>
-                            </button>
-
-                            <button className="flex w-full items-center gap-3 rounded-lg border border-border p-4 text-left transition hover:bg-muted">
-                                <div className="rounded-lg bg-secondary p-2">
-                                    <Users size={20} className="text-primary" />
-                                </div>
-                                <div>
-                                    <p className="text-sm font-medium text-card-foreground">My Patients</p>
-                                    <p className="text-xs text-muted-foreground">
-                                        {TOTAL_PATIENTS} patient records
-                                    </p>
-                                </div>
-                            </button>
-
-                            <button className="flex w-full items-center gap-3 rounded-lg border border-border p-4 text-left transition hover:bg-muted">
-                                <div className="rounded-lg bg-secondary p-2">
-                                    <FileText size={20} className="text-primary" />
-                                </div>
-                                <div>
-                                    <p className="text-sm font-medium text-card-foreground">Patient History</p>
-                                    <p className="text-xs text-muted-foreground">Review medical history</p>
-                                </div>
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* Today's slots */}
-                    <div className="rounded-xl border border-border bg-card p-5">
-                        <div className="flex items-center justify-between">
-                            <h2 className="font-semibold text-card-foreground">Today's Slots</h2>
-                            <span className="text-xs text-muted-foreground">{freeSlots} free</span>
-                        </div>
-                        <p className="mt-1 text-sm text-muted-foreground">30-minute slots, 9:00 AM to 5:00 PM.</p>
-
-                        <div className="mt-4 grid grid-cols-4 gap-2">
-                            {slots.map((slot) => (
-                                <div
-                                    key={slot.time}
-                                    className={`rounded-md px-1 py-1.5 text-center text-xs font-medium ${
-                                        slot.booked
-                                            ? 'bg-secondary text-primary'
-                                            : 'border border-dashed border-border text-muted-foreground'
-                                    }`}
-                                    title={slot.booked ? 'Booked' : 'Free'}
-                                >
-                                    {formatTime(slot.time).replace(' ', '').replace(/^0/, '')}
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Follow-ups due */}
-                    <div className="rounded-xl border border-border bg-card p-5">
-                        <div className="flex items-center gap-2">
-                            <CalendarClock size={18} className="text-primary" />
-                            <h2 className="font-semibold text-card-foreground">Follow-ups Due</h2>
-                        </div>
-
-                        <div className="mt-4 space-y-3">
-                            {followUps.map((item) => (
-                                <div key={item.id} className="flex items-center justify-between gap-3">
-                                    <div className="min-w-0">
-                                        <p className="truncate text-sm font-medium text-card-foreground">
-                                            {item.patient}
-                                        </p>
-                                        <p className="truncate text-xs text-muted-foreground">
-                                            {item.due} · {item.note}
-                                        </p>
-                                    </div>
-                                    <button
-                                        onClick={() => sendReminder(item.id)}
-                                        disabled={item.reminded}
-                                        className="flex shrink-0 items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-primary hover:bg-secondary disabled:text-muted-foreground disabled:hover:bg-transparent"
-                                    >
-                                        <Send size={12} />
-                                        {item.reminded ? 'Sent' : 'Remind'}
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Weekly load */}
-                    <div className="rounded-xl border border-border bg-card p-5">
-                        <h2 className="font-semibold text-card-foreground">This Week</h2>
-                        <p className="mt-1 text-sm text-muted-foreground">Appointments per day.</p>
-
-                        <div className="mt-5 flex h-28 items-end justify-between gap-2">
-                            {WEEK_LOAD.map((d) => (
-                                <div key={d.day} className="flex flex-1 flex-col items-center gap-1.5">
-                                    <span className="text-xs text-muted-foreground">{d.count}</span>
-                                    <div
-                                        className="w-full rounded-t-md bg-primary/80"
-                                        style={{ height: `${(d.count / maxWeek) * 72}px` }}
-                                    />
-                                    <span className="text-xs text-muted-foreground">{d.day}</span>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Activity */}
-                    <div className="rounded-xl border border-border bg-card p-5">
-                        <div className="flex items-center gap-2">
-                            <Bell size={18} className="text-primary" />
-                            <h2 className="font-semibold text-card-foreground">Recent Activity</h2>
-                        </div>
-
-                        <ul className="mt-4 space-y-3">
-                            {activity.map((item) => (
-                                <li key={item.id} className="flex items-start justify-between gap-3">
-                                    <p className="text-sm text-card-foreground">{item.text}</p>
-                                    <span className="shrink-0 text-xs text-muted-foreground">{item.time}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                </div>
             </div>
 
             {finishing && (

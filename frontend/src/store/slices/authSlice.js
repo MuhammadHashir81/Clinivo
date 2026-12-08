@@ -87,6 +87,7 @@ export const adminLogin = createAsyncThunk('users/admin/login',
       return response
 
     } catch (error) {
+      console.log(error.response  )
 
       return rejectWithValue(error.response?.data.error)
 

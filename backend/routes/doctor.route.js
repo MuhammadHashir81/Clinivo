@@ -1,6 +1,9 @@
 import {Router} from "express";
-import { updateDoctorStatus } from "../controllers/doctor.controller.js";
+import { getAllAppointments, getDoctor, updateDoctorStatus } from "../controllers/doctor.controller.js";
+import { verifyUser } from "../middleware/AuthMiddleware.js";
 
 export const doctorRouter = Router();
 
-doctorRouter.patch("/update-status/:id", updateDoctorStatus);
+doctorRouter.patch("/update-status/:id", verifyUser, updateDoctorStatus);
+doctorRouter.get('/get/all/appointments', verifyUser, getAllAppointments)
+doctorRouter.get('/get',verifyUser,getDoctor)

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import  { useState, useEffect } from "react";
 import Swal from "sweetalert2";
 import { Loader } from "lucide-react";
 import {
@@ -25,7 +25,6 @@ import {
 } from "@mui/material";
 
 import { api } from "../../../services/api";
-import { extractRootForwardedProps } from "@mui/x-date-pickers/internals";
 
 const Doctors = () => {
   const [search, setSearch] = useState("");

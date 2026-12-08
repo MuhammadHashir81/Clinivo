@@ -13,7 +13,8 @@ import {
     ClipboardList,
     Stethoscope,
     LogOut,
-    CheckCheck
+    CheckCheck,
+    Loader
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useEffect } from 'react';
@@ -267,10 +268,12 @@ const Receptionist = () => {
     const [sideDoctorSearch, setSideDoctorSearch] = useState([])
     const [sideDoctors, setSideDoctors] = useState([])
     const [sideTotalDoctors, setSideTotalDoctors] = useState('')
-    const [sideShowingDoctors, setSideShowingDoctors] = useState(0)
     const [sideTotalPages, setSideTotalPages] = useState(0)
     const [loading, setLoading] = useState(false)
     const [sidePage, setSidePage] = useState(1)
+    const [error, setError] = useState('')
+    const [sideDoctorError, setSideDoctorError] = useState('')
+
 
 
 
@@ -302,13 +305,14 @@ const Receptionist = () => {
 
     // get all doctors
     const getAllDoctors = async () => {
+        setLoading(true)
         try {
             const response = await api.get(`/staff/get-all/doctors?page=${page}&limit=${limit}&search=${doctorSearch}`);
             setDoctors(response.doctors)
-            console.log(response.totalDoctors)
             setSideTotalDoctors(response.totalDoctors)
-            console.log(response)
+            setLoading(false)
         } catch (error) {
+            setLoading(false)
             console.log(error)
         }
     }
@@ -327,14 +331,21 @@ const Receptionist = () => {
 
     const getAllSideDoctors = async () => {
         try {
+            setLoading(true)
 
             const response = await api.get(`/staff/get-all/doctors?page=${sidePage}&limit=${limit}&search=${sideDoctorSearch}`)
-            console.log(response)
             setSideDoctors(response.doctors)
             setSideTotalDoctors(response.totalDoctors)
             setSideTotalPages(response.totalPages)
+            setLoading(false)
         } catch (error) {
+            setSideDoctorError(
+                error.response?.data?.message ||
+                error.response?.data?.error ||
+                "Could not load doctors."
+            );
             console.log(error)
+            setLoading(false)
         }
     }
 
@@ -381,19 +392,16 @@ const Receptionist = () => {
         try {
             const response = await api.get(`/receptionist/appointment/get/today?page=${page}&limit=${limit}&search=${debouncedSearch}`)
 
-            console.log(response)
-
 
             setAppointments(response.appointments)
             setTotalPages(response.totalPages)
-            setTotalAppointments(response.totalAppointments)
 
-            const getWaitingStatus = response.getStatus.filter((appt) => (
+            const getWaitingStatus = response.appts.filter((appt) => (
                 appt.status === 'waiting'
             ))
 
 
-            const getCompletedStatus = response.getStatus.filter((appt) => (
+            const getCompletedStatus = response.appts.filter((appt) => (
                 appt.status === 'completed'
             ))
 
@@ -403,7 +411,7 @@ const Receptionist = () => {
             setStatCards([
                 {
                     title: "Today's Appointments",
-                    value: response.totalAppointments,
+                    value: response.appts?.length ?? 0,
                     icon: CalendarDays
                 },
                 {
@@ -479,14 +487,14 @@ const Receptionist = () => {
                 </div>
 
                 <div className="flex flex-wrap gap-3">
-                
-                        <button
-                            onClick={()=> navigate('/receptionist/appointments')}
-                            className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted cursor-pointer"
-                        >
-                            <ClipboardList size={16} />
-                            All appointments
-                        </button>
+
+                    <button
+                        onClick={() => navigate('/receptionist/appointments')}
+                        className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted cursor-pointer"
+                    >
+                        <ClipboardList size={16} />
+                        All appointments
+                    </button>
 
                     <button
                         onClick={() => setShowBooking(true)}
@@ -689,28 +697,44 @@ const Receptionist = () => {
                         />
 
                         <div className="mt-4 space-y-4">
-                            {sideDoctors.map((d) => {
-                                const availability = AVAILABILITY_CONFIG[d.availability] || AVAILABILITY_CONFIG.off;
-                                return (
-                                    <div key={d._id} className="flex items-start justify-between gap-3">
-                                        <div className="min-w-0">
-                                            <p className="truncate text-sm font-medium text-card-foreground">
-                                                {d.name}
-                                            </p>
-                                            <p className="truncate text-xs text-muted-foreground">
-                                                {d.specialization} · {formatPKR(d.consultationFee)}
-                                            </p>
-                                            <p className="mt-1 text-xs text-muted-foreground">
-                                                {d.waiting ?? 0} waiting
-                                            </p>
-                                        </div>
-                                        <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-card-foreground">
-                                            <span className={`h-2 w-2 rounded-full ${availability.dot}`} />
-                                            {availability.label}
-                                        </span>
-                                    </div>
-                                );
-                            })}
+
+                            {loading ? (
+                                <div className='flex justify-center'>
+
+                                    <Loader size={30} className='animate-spin text-primary text-center' />
+                                </div>
+                            ) :
+                                sideDoctorError ? (
+                                    <>
+                                        <span className=' text-sm text-muted-foreground'> {sideDoctorError}</span>
+                                        <button
+                                            onClick={getAllSideDoctors}
+                                            className=" text-sm text-primary hover:underline cursor-pointer">Retry</button>
+                                    </>
+                                ) :
+
+                                    sideDoctors.map((d) => {
+                                        const availability = AVAILABILITY_CONFIG[d.availability] || AVAILABILITY_CONFIG.off;
+                                        return (
+                                            <div key={d._id} className="flex items-start justify-between gap-3">
+                                                <div className="min-w-0">
+                                                    <p className="truncate text-sm font-medium text-card-foreground">
+                                                        {d.name}
+                                                    </p>
+                                                    <p className="truncate text-xs text-muted-foreground">
+                                                        {d.specialization} · {formatPKR(d.consultationFee)}
+                                                    </p>
+                                                    <p className="mt-1 text-xs text-muted-foreground">
+                                                        {d.waiting ?? 0} waiting
+                                                    </p>
+                                                </div>
+                                                <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-card-foreground">
+                                                    <span className={`h-2 w-2 rounded-full ${availability.dot}`} />
+                                                    {availability.label}
+                                                </span>
+                                            </div>
+                                        );
+                                    })}
                         </div>
 
                         <div className='flex items-center justify-between my-4 ' >

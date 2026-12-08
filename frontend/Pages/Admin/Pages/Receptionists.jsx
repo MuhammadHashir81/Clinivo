@@ -1,14 +1,12 @@
-import React, { useEffect, useState } from "react";
+import  { useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import { Loader } from "lucide-react";
 import {
   Search,
   Plus,
-  MoreHorizontal,
   Users,
   UserCheck,
   UserX,
-  CalendarDays,
   Mail,
   Phone,
   X,
@@ -44,8 +42,8 @@ const Receptionists = () => {
   const [totalReceptionists, setTotalReceptionists] = useState(0)
   const [staffId, setStaffId] = useState(null)
   const [loading, setLoading] = useState(false)
-  const [activeReceptionists, setActiveReceptionists] = useState('')
-  const [inactiveReceptionists, setInActiveReceptionists] = useState('')
+  const [activeReceptionists, setActiveReceptionists] = useState(0)
+  const [inactiveReceptionists, setInActiveReceptionists] = useState(0)
 
   const [openUpdateModal, setOpenUpdateModal] = useState(false)
 
@@ -130,9 +128,9 @@ const Receptionists = () => {
   const getAllReceptionistsStats = async () => {
     try {
       const result = await api.get(`/staff/get/all/stats/receptionists`)
-      setTotalReceptionists(result.stats.totalReceptionists)
-      setActiveReceptionists(result.stats.activeReceptionists)
-      setInActiveReceptionists(result.stats.inactiveReceptionists)
+      setTotalReceptionists(result.stats.totalReceptionists ?? 0)
+      setActiveReceptionists(result.stats.activeReceptionists ?? 0)
+      setInActiveReceptionists(result.stats.inactiveReceptionists ?? 0)
 
       console.log(result.stats)
 
@@ -954,21 +952,22 @@ const Receptionists = () => {
                     />
                     {
                       showPassword ? (
-
-
-                        <Eye
+                      
+                        <EyeOff
                           size={18}
                           className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground cursor-pointer"
                           onClick={() => setShowPassword(false)}
                         />
+
+                        
                       ) : (
-
-
-                        <EyeOff
+                      <Eye
                           size={18}
                           className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground cursor-pointer"
                           onClick={() => setShowPassword(true)}
                         />
+
+
 
                       )
 

@@ -1,5 +1,6 @@
 import { Appointment } from "../models/appointment.schema.js";
 import { Receptionist } from "../models/receptionist.schema.js";
+import { Clinic } from "../models/clinic.schema.js";
 import mongoose from "mongoose";
 
 
@@ -147,7 +148,7 @@ const handleGetTodayAppointments = async (req, res) => {
         const clinic = await Receptionist.findOne({ userId }).select('clinicId');
 
 
-        const getStatus = await Appointment.find({
+        const appts = await Appointment.find({
             clinicId: clinic.clinicId,
             createdAt: {
                 $gte: startOfDay,
@@ -155,14 +156,16 @@ const handleGetTodayAppointments = async (req, res) => {
             }
         });
 
+        
+
+
 
 
         res.status(200).json({
             appointments: appointments,
             totalPages,
             totalAppointments,
-            getStatus
-
+            appts,
         })
 
     } catch (error) {
@@ -176,24 +179,38 @@ const handleGetTodayAppointments = async (req, res) => {
 
 // get all appointments 
 const handleGetAllAppointments = async (req, res) => {
-
-
-    const { userId } = req
-
-    console.log(userId)
+    const { userId, role } = req
 
     const page = Number(req.query.page) || 1;
     const limit = Number(req.query.limit) || 10;
     const skip = (page - 1) * limit;
     const search = req.query.search || "";
 
+    console.log('this is userId of admin', userId)
+
+    let clinicId;
+
+    if (role === 'admin') {
+        const clinic = await Clinic.findOne({ ownerId: userId }).select('_id')
+        clinicId = clinic._id
+    }
+
+
+    if (role === 'receptionist') {
+        const clinic = await Receptionist.findOne({ userId }).select("clinicId");
+        clinicId = clinic.clinicId
+    }
+
+
+    console.log('clinicid', clinicId)
     const result = await Receptionist.aggregate([
 
         {
             $match: {
-                userId: new mongoose.Types.ObjectId(userId)
+                clinicId: new mongoose.Types.ObjectId(clinicId)
             }
         },
+
 
         {
             $lookup: {
@@ -298,24 +315,39 @@ const handleGetAllAppointments = async (req, res) => {
 
 
 
-    const getStatus = await Appointment.find({
-        clinicId: clinic.clinicId,
+    // const getStatus = await Appointment.find({
+    //     clinicId: clinic.clinicId,
+    // });
 
+
+    const getStatus = await Appointment.find({
+        clinicId: clinicId
     });
 
+    const totalAppointmentsStat = await Appointment.find({
+        clinicId: clinicId
+    });
+
+    const waiting = getStatus.filter((s) => s.status === 'waiting')
+    const completed = getStatus.filter((s) => s.status === 'completed')
+    const cancelled = getStatus.filter((s) => s.status === 'cancelled')
 
     res.status(200).json({
         appointments,
         totalPages,
+        totalAppointmentsStat,
         totalAppointments,
         getStatus,
+        completed,
+        waiting,
+        cancelled
     })
 }
 
 // }
 
 // update status
-export const updateReceptionistStatus = async (req, res) => {
+const updateReceptionistStatus = async (req, res) => {
     const { id } = req.params;
     console.log(id)
     const { status } = req.body;
@@ -343,4 +375,16 @@ export const updateReceptionistStatus = async (req, res) => {
 };
 
 
-export { handleAppointment, handleGetTodayAppointments, handleGetAllAppointments }
+
+// delete appointment
+const handleDeleteAppointment = async (req, res) => {
+    try {
+
+
+
+    } catch (error) {
+
+    }
+}
+
+export { handleAppointment, handleGetTodayAppointments, handleGetAllAppointments, updateReceptionistStatus, handleDeleteAppointment }

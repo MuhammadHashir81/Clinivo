@@ -1,15 +1,14 @@
-import  { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { api } from "../../../services/api";
 import { useCallback } from "react";
+
 import {
   Search,
-  MoreHorizontal,
   CalendarDays,
   Clock3,
   UserCheck,
   UserX,
   Eye,
-  Edit,
   Trash2,
   Phone,
   Mail,
@@ -17,6 +16,7 @@ import {
   MapPin,
   Video,
   X,
+  Loader
 } from "lucide-react";
 
 import {
@@ -57,10 +57,9 @@ const appointmentsData = [
 
 const statusOptions = [
   "All Status",
-  "Confirmed",
-  "Pending",
-  "Completed",
-  "Cancelled",
+  "completed",
+  "waiting",
+  "cancelled",
 ];
 
 const doctorOptions = [
@@ -76,25 +75,26 @@ const doctorOptions = [
 // ======================================================
 
 const Appointments = () => {
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All Status");
-  const [doctorFilter, setDoctorFilter] = useState("All Doctors");
 
   const [openViewModal, setOpenViewModal] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState(null);
-  const [loading,setLoading] = useState(false)
-  const [appointments,setAppointments] = useState([])
-  const [totalAppointments,setTotalAppointments] = useState("")
-  const [page,setPage] = useState(1)
-  const [error,setError] = useState(false)
-  const [debouncedSearch,setDebouncedSearch] = useState('')
-  const [date,setDate] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [appointments, setAppointments] = useState([])
+  const [page, setPage] = useState(1)
+  const [error, setError] = useState(false)
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [date, setDate] = useState('')
+  const [status, setStatus] = useState('')
+  const [totalPages, setTotalPages] = useState(0)
+  const [completedAppointments, setCompletedAppointments] = useState(0)
+  const [waitingAppointments, setWaitingAppointments] = useState(0)
+  const [totalAppointmentsStat, setTotalAppointmentsStat] = useState(0)
 
   const PAGE_LIMIT = 10
 
 
 
-    const fetchAppointments = useCallback(async () => {
+  const fetchAppointments = useCallback(async () => {
     setLoading(true);
     setError("");
 
@@ -110,19 +110,19 @@ const Appointments = () => {
 
       });
 
-      console.log(response)
 
       setAppointments(response.appointments ?? []);
-      setTotalAppointments(response.totalAppointments)
+      setTotalPages(response.totalPages)
+      setTotalAppointmentsStat(response.totalAppointmentsStat.length)
+      setCompletedAppointments(response.completed.length)
+      setWaitingAppointments(response.waiting.length)
 
-      const completed = response.getStatus.filter((s)=> s.status === 'completed')
-      const cancelled = response.getStatus.filter((s)=> s.status === 'cancelled')
-      
+
     } catch (fetchError) {
       setError(
         fetchError.response?.data?.message ||
-          fetchError.response?.data?.error ||
-          "Could not load appointments. Please try again."
+        fetchError.response?.data?.error ||
+        "Could not load appointments. Please try again."
       );
     } finally {
       setLoading(false);
@@ -130,9 +130,9 @@ const Appointments = () => {
   }, [page, debouncedSearch, status, date]);
 
 
-  useEffect(()=>{
-      fetchAppointments()
-  },[fetchAppointments])
+  useEffect(() => {
+    fetchAppointments()
+  }, [fetchAppointments])
 
 
   // ====================================================
@@ -156,7 +156,29 @@ const Appointments = () => {
       .join("")
       .toUpperCase();
   };
-  
+
+  // handle previous page
+
+  const handlePreviousPage = () => {
+    setPage((prev) => prev - 1)
+  }
+
+  // handle next page
+
+  const handleNextPage = () => {
+    setPage((prev) => prev + 1)
+  }
+
+
+  // clear filters 
+
+  const clearFilters = () => {
+    setDebouncedSearch("");
+    setStatus("");
+    setDate("");
+    setPage(1);
+  }
+
   return (
     <div className="w-full min-h-screen bg-background">
 
@@ -180,13 +202,14 @@ const Appointments = () => {
           <div className="flex items-center gap-2">
 
             <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border bg-background">
+              {totalAppointmentsStat}
               <CalendarDays
                 size={16}
                 className="text-muted-foreground"
               />
 
               <span className="text-sm text-foreground">
-                 appointments
+                appointments
               </span>
             </div>
 
@@ -208,19 +231,19 @@ const Appointments = () => {
 
           <StatCard
             title="Total Appointments"
-            value={totalAppointments}
+            value={totalAppointmentsStat}
             icon={CalendarDays}
           />
 
           <StatCard
             title="Completed"
-            value={"completedAppointments"}
+            value={completedAppointments}
             icon={UserCheck}
           />
 
           <StatCard
-            title="Cancelled"
-            value={"cancelledAppointments"}
+            title="waiting"
+            value={waitingAppointments}
             icon={UserX}
           />
 
@@ -252,8 +275,8 @@ const Appointments = () => {
                 <input
                   type="text"
                   placeholder="Search patient or doctor..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  value={debouncedSearch}
+                  onChange={(e) => setDebouncedSearch(e.target.value)}
                   className="w-full h-10 pl-10 pr-4 rounded-lg border border-border bg-background text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 />
 
@@ -262,8 +285,8 @@ const Appointments = () => {
               {/* Status */}
 
               <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
                 className="h-10 px-3 rounded-lg border border-border bg-background text-sm text-foreground outline-none focus:border-primary"
               >
                 {statusOptions.map((status) => (
@@ -273,19 +296,6 @@ const Appointments = () => {
                 ))}
               </select>
 
-              {/* Doctor */}
-
-              <select
-                value={doctorFilter}
-                onChange={(e) => setDoctorFilter(e.target.value)}
-                className="h-10 px-3 rounded-lg border border-border bg-background text-sm text-foreground outline-none focus:border-primary"
-              >
-                {doctorOptions.map((doctor) => (
-                  <option key={doctor} value={doctor}>
-                    {doctor}
-                  </option>
-                ))}
-              </select>
 
               {/* Date */}
 
@@ -306,23 +316,16 @@ const Appointments = () => {
               </div>
 
               {/* Clear Filters */}
-{/* 
-              {(search ||
-                statusFilter !== "All Status" ||
-                doctorFilter !== "All Doctors" ||
-                dateFilter) && (
+
+              {(debouncedSearch || status || date) && (
                 <button
-                  onClick={() => {
-                    setSearch("");
-                    setStatusFilter("All Status");
-                    setDoctorFilter("All Doctors");
-                    setDateFilter("");
-                  }}
-                  className="h-10 px-4 rounded-lg border border-border text-sm font-medium text-foreground hover:bg-muted transition"
+                  type="button"
+                  onClick={clearFilters}
+                  className="h-10 rounded-lg border border-border px-4 text-sm font-medium transition hover:bg-muted"
                 >
-                  Clear
+                  Clear filters
                 </button>
-              )} */}
+              )}
 
             </div>
 
@@ -351,9 +354,6 @@ const Appointments = () => {
                     Date & Time
                   </th>
 
-                  <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    Type
-                  </th>
 
                   <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                     Status
@@ -368,163 +368,192 @@ const Appointments = () => {
 
               <tbody>
 
-                {appointments.length > 0 ? (
-                  appointments.map((appointment) => (
+                {loading ? (
+                  <tr>
+                    <td colSpan="7" className="py-12 text-center">
+                      <div className="flex flex-col items-center justify-center gap-3">
+                        <Loader
+                          size={30}
+                          className="animate-spin text-primary"
+                        />
 
-                    <tr
-                      key={appointment.id}
-                      className="border-b border-border last:border-0 hover:bg-muted/20 transition"
-                    >
+                      </div>
+                    </td>
+                  </tr>
 
-                      {/* Patient */}
+                ) : error ? (
+                  <>
+                    <tr>
+                      <td colSpan={6} className="px-5 py-14   text-center text-sm text-muted-foreground">
+                        <span>{error}</span>
+                    <button
+                      type="button"
+                      onClick={fetchAppointments}
+                      className="ml-2 font-medium text-primary hover:underline cursor-pointer"
+                      >
+                      Retry
+                    </button>
+                        </td>
+                      </tr>
+                  </>
+                ) :
 
-                      <td className="px-5 py-4">
+                  appointments.length > 0 ? (
+                    appointments.map((appointment) => (
 
-                        <div className="flex items-center gap-3">
+                      <tr
+                        key={appointment._id}
+                        className="border-b border-border last:border-0 hover:bg-muted/20 transition"
+                      >
 
-                          <div className="w-10 h-10 shrink-0 rounded-full bg-secondary text-primary flex items-center justify-center text-xs font-semibold">
-                            {getInitials(
-                              appointment.patient.name
-                            )}
+                        {/* Patient */}
+
+                        <td className="px-5 py-4">
+
+                          <div className="flex items-center gap-3">
+
+                            <div className="w-10 h-10 shrink-0 rounded-full bg-secondary text-primary flex items-center justify-center text-xs font-semibold">
+                              {getInitials(
+                                appointment.name
+                              )}
+                            </div>
+
+                            <div className="min-w-0">
+
+                              <p className="text-sm font-medium text-foreground">
+                                {appointment.name}
+                              </p>
+
+                              <p className="text-xs text-muted-foreground mt-0.5">
+                                {appointment.phone}
+                              </p>
+
+                            </div>
+
                           </div>
 
-                          <div className="min-w-0">
+                        </td>
 
-                            <p className="text-sm font-medium text-foreground">
-                              {appointment.patient.name}
-                            </p>
+                        {/* Doctor */}
 
-                            <p className="text-xs text-muted-foreground mt-0.5">
-                              {appointment.patient.phone}
-                            </p>
+                        <td className="px-5 py-4">
+
+                          <div className="flex items-center gap-2">
+
+                            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+                              <Stethoscope size={15} />
+                            </div>
+
+                            <div>
+
+                              <p className="text-sm font-medium text-foreground">
+                                {appointment.doctorName}
+                              </p>
+
+                              <p className="text-xs text-muted-foreground">
+                                {appointment.gender}
+                              </p>
+
+                            </div>
 
                           </div>
 
-                        </div>
+                        </td>
 
-                      </td>
+                        {/* Date */}
 
-                      {/* Doctor */}
-
-                      <td className="px-5 py-4">
-
-                        <div className="flex items-center gap-2">
-
-                          <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
-                            <Stethoscope size={15} />
-                          </div>
+                        <td className="px-5 py-4">
 
                           <div>
 
                             <p className="text-sm font-medium text-foreground">
-                              {appointment.doctor.name}
+                              {formatDate(appointment.date)}
+                              {/* {appointment.date} */}
                             </p>
 
-                            <p className="text-xs text-muted-foreground">
-                              {appointment.doctor.specialization}
-                            </p>
+                            <div className="flex items-center gap-1 mt-1">
+
+                              <Clock3
+                                size={13}
+                                className="text-muted-foreground"
+                              />
+
+                              <span className="text-xs text-muted-foreground">
+                                {"appointment.time"}
+                              </span>
+
+                            </div>
 
                           </div>
 
-                        </div>
+                        </td>
 
-                      </td>
 
-                      {/* Date */}
 
-                      <td className="px-5 py-4">
+                        {/* Status */}
 
-                        <div>
+                        <td className="px-5 py-4">
+
+                          <StatusBadge
+                            status={appointment.status}
+                          />
+
+                        </td>
+
+                        {/* Actions */}
+
+                        <td className="px-5 py-4">
+
+                          <div className="flex items-center justify-end gap-1">
+
+                            <button
+                              className="w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition"
+                              title="View appointment"
+                            >
+                              <Eye size={16} />
+                            </button>
+
+
+                            <button
+                              className="w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
+                              title="Delete appointment"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+
+
+                          </div>
+
+                        </td>
+
+                      </tr>
+
+                    ))
+                  ) : (
+
+                    <tr>
+
+                      <td
+                        colSpan="6"
+                        className="px-5 py-16 text-center"
+                      >
+
+                        <div className="flex flex-col items-center">
+
+                          <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-3">
+                            <CalendarDays
+                              size={22}
+                              className="text-muted-foreground"
+                            />
+                          </div>
 
                           <p className="text-sm font-medium text-foreground">
-                            {formatDate(appointment.date)}
+                            No appointments found
                           </p>
 
-                          <div className="flex items-center gap-1 mt-1">
-
-                            <Clock3
-                              size={13}
-                              className="text-muted-foreground"
-                            />
-
-                            <span className="text-xs text-muted-foreground">
-                              {appointment.time}
-                            </span>
-
-                          </div>
-
-                        </div>
-
-                      </td>
-
-                      {/* Type */}
-
-                      <td className="px-5 py-4">
-
-                        <div className="flex items-center gap-2">
-
-                          {appointment.type === "Video Call" ? (
-                            <Video
-                              size={15}
-                              className="text-muted-foreground"
-                            />
-                          ) : (
-                            <MapPin
-                              size={15}
-                              className="text-muted-foreground"
-                            />
-                          )}
-
-                          <span className="text-sm text-foreground">
-                            {appointment.type}
-                          </span>
-
-                        </div>
-
-                      </td>
-
-                      {/* Status */}
-
-                      <td className="px-5 py-4">
-
-                        <StatusBadge
-                          status={appointment.status}
-                        />
-
-                      </td>
-
-                      {/* Actions */}
-
-                      <td className="px-5 py-4">
-
-                        <div className="flex items-center justify-end gap-1">
-
-                          <button
-                            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition"
-                            title="View appointment"
-                          >
-                            <Eye size={16} />
-                          </button>
-
-                          <button
-                            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition"
-                            title="Edit appointment"
-                          >
-                            <Edit size={16} />
-                          </button>
-
-                          <button
-                            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
-                            title="Delete appointment"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-
-                          <button
-                            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:bg-muted transition"
-                          >
-                            <MoreHorizontal size={17} />
-                          </button>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Try changing your search or filters
+                          </p>
 
                         </div>
 
@@ -532,40 +561,7 @@ const Appointments = () => {
 
                     </tr>
 
-                  ))
-                ) : (
-
-                  <tr>
-
-                    <td
-                      colSpan="6"
-                      className="px-5 py-16 text-center"
-                    >
-
-                      <div className="flex flex-col items-center">
-
-                        <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-3">
-                          <CalendarDays
-                            size={22}
-                            className="text-muted-foreground"
-                          />
-                        </div>
-
-                        <p className="text-sm font-medium text-foreground">
-                          No appointments found
-                        </p>
-
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Try changing your search or filters
-                        </p>
-
-                      </div>
-
-                    </td>
-
-                  </tr>
-
-                )}
+                  )}
 
               </tbody>
 
@@ -586,7 +582,7 @@ const Appointments = () => {
               </span>{" "}
               of{" "}
               <span className="font-medium text-foreground">
-                {appointmentsData.length}
+                {totalAppointmentsStat}
               </span>{" "}
               appointments
             </p>
@@ -594,21 +590,22 @@ const Appointments = () => {
             <div className="flex items-center gap-1">
 
               <button
-                disabled
-                className="px-3 py-1.5 rounded-lg border border-border text-sm text-muted-foreground disabled:opacity-50"
+                disabled={page === 1}
+                className="px-3 py-1.5 rounded-lg border border-border text-sm text-muted-foreground disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed hover:bg-muted transition"
+                onClick={handlePreviousPage}
+
               >
                 Previous
               </button>
 
-              <button className="w-8 h-8 rounded-lg bg-primary text-primary-foreground text-sm font-medium">
-                1
+              <button className="h-9 w-9 px-3 rounded-lg bg-primary text-primary-foreground text-sm cursor-pointer disabled:cursor-not-allowed">
+                {page}
               </button>
 
-              <button className="w-8 h-8 rounded-lg border border-border text-sm text-foreground hover:bg-muted transition">
-                2
-              </button>
-
-              <button className="px-3 py-1.5 rounded-lg border border-border text-sm text-foreground hover:bg-muted transition">
+              <button className="px-3 py-1.5 rounded-lg border border-border text-sm text-foreground hover:bg-muted transition disabled:opacity-50 cursor-pointer"
+                onClick={handleNextPage}
+                disabled={page === totalPages}
+              >
                 Next
               </button>
 
@@ -782,7 +779,7 @@ const Appointments = () => {
                   <InfoItem
                     icon={
                       selectedAppointment.type ===
-                      "Video Call"
+                        "Video Call"
                         ? Video
                         : MapPin
                     }
@@ -899,25 +896,21 @@ const StatCard = ({
 const StatusBadge = ({ status }) => {
 
   const statusStyles = {
-    Confirmed:
+    completed:
       "bg-blue-500/10 text-blue-600 dark:text-blue-400",
 
-    Pending:
+    waiting:
       "bg-yellow-500/10 text-yellow-600 dark:text-yellow-400",
 
-    Completed:
-      "bg-green-500/10 text-green-600 dark:text-green-400",
-
-    Cancelled:
+    cancelled:
       "bg-red-500/10 text-red-600 dark:text-red-400",
   };
 
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${
-        statusStyles[status] ||
+      className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${statusStyles[status] ||
         "bg-muted text-muted-foreground"
-      }`}
+        }`}
     >
       {status}
     </span>
@@ -963,9 +956,7 @@ const InfoItem = ({
 
 const formatDate = (date) => {
 
-  return new Date(
-    `${date}T00:00:00`
-  ).toLocaleDateString("en-US", {
+  return new Date(`${date}`).toLocaleDateString("en-Pk", {
     month: "short",
     day: "numeric",
     year: "numeric",
