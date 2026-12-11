@@ -1,33 +1,67 @@
 import { Appointment } from "../models/appointment.schema.js";
 import { Doctor } from "../models/doctor.schema.js";
+import { Prescription } from "../models/prescription.schema.js";
 import { User } from "../models/user.schema.js";
-
+import mongoose from "mongoose";
 
 
 
 
 // get doctor 
-const getDoctor = async (req,res) =>{
+const getDoctor = async (req, res) => {
     const { userId } = req
     try {
-        const user = await User.findById(userId) 
-        const doctorName = user.name
-        
+
+        const user = await User.aggregate([
+            {
+                $match: {
+                    _id: new mongoose.Types.ObjectId(userId)
+                }
+            },
+
+            {
+                $lookup: {
+                    from: 'doctors',
+                    localField: '_id',
+                    foreignField: 'userId',
+                    as: 'doctor'
+                }
+            },
+            {
+                $unwind: '$doctor'
+            },
+
+            {
+                $project: {
+                    _id: 1,
+                    name: 1,
+                    availability: '$doctor.availability'
+                }
+            }
+
+
+
+        ])
+
         res.status(200).json({
-            doctorName,
             user
         })
+
     } catch (error) {
         console.log(error)
-        res.status(500).json({error})
+        res.status(500).json({ error })
     }
 }
 
 
 // update doctor status
 const updateDoctorStatus = async (req, res) => {
+    
     const { id } = req.params;
     const { status } = req.body;
+
+    console.log('this is status', req.body)
+
     const validStatuses = ["available", "off", "on leave", "break"];
 
     if (!validStatuses.includes(status)) {
@@ -54,29 +88,138 @@ const updateDoctorStatus = async (req, res) => {
 
 
 // get all appointments 
-const getAllAppointments = async (req,res) =>{
+const getAllAppointments = async (req, res) => {
+
     const { userId } = req
-    console.log('this is docotor' , userId)
+
     try {
+        const page = Number(req.query.page) || 1;
+        const limit = Number(req.query.limit) || 10;
+        const skip = (page - 1) * limit;
+        const search = req.query.search || "";
 
 
-        const appointments =  await Appointment.find({ doctorId:userId })
+        const result = await Appointment.aggregate([
+            {
+                $match: {
+                    doctorId: new mongoose.Types.ObjectId(userId)
+                }
+            },
+            ...(search
+                ? [{
+                    $match: {
+                        $or: [
+                            { name: { $regex: search, $options: "i" } },
+                            { doctorName: { $regex: search, $options: "i" } },
+                            { phone: { $regex: search, $options: "i" } }
+                        ]
+                    }
+                }]
+                : []),
+            // Status filter
+            ...(["waiting", "completed", "cancelled"].includes(req.query.status)
+                ? [{
+                    $match: {
+                        status: req.query.status
+                    }
+                }]
+                : []),
 
-        const stats = await Appointment.find({doctorId:userId})
+            ...((req.query.date)
+                ? (() => {
+                    const startOfDate = new Date(`${req.query.date}T00:00:00`);
+                    const startOfNextDate = new Date(startOfDate);
+                    startOfNextDate.setDate(startOfNextDate.getDate() + 1);
 
-        const waiting = stats.filter((w)=> w.status === 'waiting')
-        const completed = stats.filter((w)=> w.status === 'completed')
+                    return [{
+                        $match: {
+                            createdAt: {
+                                $gte: startOfDate,
+                                $lt: startOfNextDate
+                            }
+                        }
+                    }];
+                })()
+                : []),
 
 
+
+            {
+                $facet: {
+                    appointments: [
+                        { $sort: { createdAt: -1 } },
+                        { $skip: skip },
+                        { $limit: limit },
+                        {
+                            $project: {
+                                _id: 1,
+                                doctorId: 1,
+                                clinicId: 1,
+                                name: 1,
+                                doctorName: 1,
+                                phone: 1,
+                                gender: 1,
+                                status: 1,
+                                date: "$createdAt"
+                            }
+                        }
+                    ],
+
+                    totalAppointments: [
+                        { $count: "count" }
+                    ],
+
+                    statusCounts: [
+                        {
+                            $group: {
+                                _id: "$status",
+                                count: { $sum: 1 }
+                            }
+                        }
+                    ],
+
+                }
+            }
+
+        ])
+
+        const appointments = result[0].appointments
+        const stats = await Appointment.find({ doctorId: userId })
+        
+        const totalAppointments = result[0].totalAppointments[0].count
+
+        const totalPages = Math.ceil( totalAppointments / limit)
+        const waiting = stats.filter((w) => w.status === 'waiting')
+        const completed = stats.filter((w) => w.status === 'completed')
+
+         
 
         return res.status(200).json({
             appointments,
             waiting,
-            completed
+            completed,
+            totalPages,
+            totalAppointments:stats
         })
     } catch (error) {
         console.log(error)
         res.status(500).json({ error })
+    }
+}
+
+
+// create prescription
+
+const createPrescription = async(req,res) =>{
+    try {
+        const { userId } = req
+
+        const prescription = await Prescription.create({
+
+        })
+    } catch (error) {
+        console.log(error)
+        
     }
 }
 

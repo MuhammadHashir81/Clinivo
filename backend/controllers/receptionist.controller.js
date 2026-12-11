@@ -16,11 +16,27 @@ endOfDay.setHours(23, 59, 59, 999);
 const handleAppointment = async (req, res) => {
     try {
         const { userId } = req
-        console.log(userId)
 
         const clinicId = await Receptionist.findOne({ userId }).select('clinicId')
 
         const { doctorId, name, gender, phone, doctorName } = req.body;
+
+        if(!name){
+            return res.status(400).json({error:'patient name is required'})
+        }
+
+        if(!gender){
+            return res.status(400).json({error:'gender is required'})
+        }
+
+        if(!phone){
+            return res.status(400).json({error:'phone is required'})
+        }
+
+        if(!doctorName){
+            return res.status(400).json({error:'doctor is required'})
+        }
+        
 
         const appointment = await Appointment.create({
             userId,
@@ -35,6 +51,7 @@ const handleAppointment = async (req, res) => {
         res.status(201).json({ message: "Appointment booked successfully", appointment });
 
     } catch (error) {
+        console.log(error)
         res.status(500).json({ message: "Error booking appointment", error });
     }
 }
@@ -156,9 +173,6 @@ const handleGetTodayAppointments = async (req, res) => {
             }
         });
 
-        
-
-
 
 
         res.status(200).json({
@@ -169,7 +183,6 @@ const handleGetTodayAppointments = async (req, res) => {
         })
 
     } catch (error) {
-        console.log(error)
         res.status(500).json({ error: error.message })
 
     }
@@ -179,6 +192,7 @@ const handleGetTodayAppointments = async (req, res) => {
 
 // get all appointments 
 const handleGetAllAppointments = async (req, res) => {
+
     const { userId, role } = req
 
     const page = Number(req.query.page) || 1;
@@ -186,7 +200,6 @@ const handleGetAllAppointments = async (req, res) => {
     const skip = (page - 1) * limit;
     const search = req.query.search || "";
 
-    console.log('this is userId of admin', userId)
 
     let clinicId;
 
@@ -202,7 +215,6 @@ const handleGetAllAppointments = async (req, res) => {
     }
 
 
-    console.log('clinicid', clinicId)
     const result = await Receptionist.aggregate([
 
         {
@@ -248,7 +260,7 @@ const handleGetAllAppointments = async (req, res) => {
             : []),
 
         // Date filter
-        ...(/^\d{4}-\d{2}-\d{2}$/.test(req.query.date || "")
+        ...((req.query.date)
             ? (() => {
                 const startOfDate = new Date(`${req.query.date}T00:00:00`);
                 const startOfNextDate = new Date(startOfDate);
@@ -349,7 +361,6 @@ const handleGetAllAppointments = async (req, res) => {
 // update status
 const updateReceptionistStatus = async (req, res) => {
     const { id } = req.params;
-    console.log(id)
     const { status } = req.body;
     const validStatuses = ["active", "inactive"];
 
@@ -386,5 +397,7 @@ const handleDeleteAppointment = async (req, res) => {
 
     }
 }
+
+
 
 export { handleAppointment, handleGetTodayAppointments, handleGetAllAppointments, updateReceptionistStatus, handleDeleteAppointment }

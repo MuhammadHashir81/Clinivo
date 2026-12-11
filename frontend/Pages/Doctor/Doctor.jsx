@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../../services/api';
 import {
     CalendarDays,
@@ -26,7 +26,8 @@ import {
     Send,
     LogOut,
     User,
-    CheckCheck
+    CheckCheck,
+    Filter
 } from 'lucide-react';
 
 /* -------------------------------------------------------------------------- */
@@ -34,101 +35,6 @@ import {
 /* -------------------------------------------------------------------------- */
 
 
-const INITIAL_APPOINTMENTS = [
-    {
-        id: 'a1',
-        patient: 'Ali Khan',
-        age: 34,
-        gender: 'M',
-        phone: '0300-1234567',
-        time: '09:30',
-        type: 'General Checkup',
-        reason: 'Recurring headaches for two weeks',
-        status: 'completed',
-        visitCount: 3,
-        lastVisit: '12 Aug 2026',
-        diagnosis: 'Tension headache',
-    },
-    {
-        id: 'a2',
-        patient: 'Ahmed Raza',
-        age: 52,
-        gender: 'M',
-        phone: '0321-7654321',
-        time: '10:00',
-        type: 'Follow-up',
-        reason: 'Blood pressure review after new medication',
-        status: 'in-progress',
-        startedAt: Date.now() - 6 * 60 * 1000,
-        visitCount: 6,
-        lastVisit: '02 Sep 2026',
-    },
-    {
-        id: 'a3',
-        patient: 'Usman Tariq',
-        age: 29,
-        gender: 'M',
-        phone: '0333-9876543',
-        time: '10:30',
-        type: 'Consultation',
-        reason: 'Persistent cough and mild fever',
-        status: 'waiting',
-        visitCount: 1,
-        lastVisit: 'First visit',
-    },
-    {
-        id: 'a4',
-        patient: 'Hamza Malik',
-        age: 41,
-        gender: 'M',
-        phone: '0345-1122334',
-        time: '11:30',
-        type: 'General Checkup',
-        reason: 'Annual health checkup',
-        status: 'confirmed',
-        visitCount: 2,
-        lastVisit: '18 Jun 2026',
-    },
-    {
-        id: 'a5',
-        patient: 'Ayesha Noor',
-        age: 26,
-        gender: 'F',
-        phone: '0312-5566778',
-        time: '12:00',
-        type: 'Consultation',
-        reason: 'Skin rash on forearms',
-        status: 'scheduled',
-        visitCount: 1,
-        lastVisit: 'First visit',
-    },
-    {
-        id: 'a6',
-        patient: 'Bilal Hussain',
-        age: 60,
-        gender: 'M',
-        phone: '0301-4455667',
-        time: '13:00',
-        type: 'Follow-up',
-        reason: 'Diabetes follow-up, sugar chart review',
-        status: 'confirmed',
-        visitCount: 9,
-        lastVisit: '25 Aug 2026',
-    },
-    {
-        id: 'a7',
-        patient: 'Sana Iqbal',
-        age: 33,
-        gender: 'F',
-        phone: '0322-8899001',
-        time: '15:30',
-        type: 'General Checkup',
-        reason: 'Fatigue and low appetite',
-        status: 'scheduled',
-        visitCount: 1,
-        lastVisit: 'First visit',
-    },
-];
 
 const INITIAL_FOLLOW_UPS = [
     { id: 'f1', patient: 'Zainab Fatima', due: 'Today', note: 'Lab report review', reminded: false },
@@ -142,14 +48,6 @@ const INITIAL_ACTIVITY = [
     { id: 'n3', text: 'Ali Khan visit completed', time: '1 hr ago' },
 ];
 
-const WEEK_LOAD = [
-    { day: 'Mon', count: 12 },
-    { day: 'Tue', count: 9 },
-    { day: 'Wed', count: 14 },
-    { day: 'Thu', count: 7 },
-    { day: 'Fri', count: 10 },
-    { day: 'Sat', count: 5 },
-];
 
 const FOLLOW_UP_OPTIONS = [
     { value: '', label: 'No follow-up' },
@@ -171,10 +69,8 @@ const STATUS_CONFIG = {
 
 const FILTERS = [
     { key: 'all', label: 'All' },
-    { key: 'upcoming', label: 'Upcoming' },
     { key: 'waiting', label: 'Waiting' },
     { key: 'completed', label: 'Completed' },
-    { key: 'closed', label: 'No-show / Cancelled' },
 ];
 
 const AVAILABILITY_OPTIONS = [
@@ -188,14 +84,17 @@ const AVAILABILITY_OPTIONS = [
 /*  Helpers                                                                    */
 /* -------------------------------------------------------------------------- */
 
-const UPCOMING_STATUSES = ['scheduled', 'confirmed', 'waiting'];
-const CLOSED_STATUSES = ['no-show', 'cancelled'];
 
-const formatTime = (hhmm) => {
-    const [h, m] = hhmm.split(':').map(Number);
-    const suffix = h >= 12 ? 'PM' : 'AM';
-    const hour = h % 12 === 0 ? 12 : h % 12;
-    return `${String(hour).padStart(2, '0')}:${String(m).padStart(2, '0')} ${suffix}`;
+const formatDateTime = (d) => {
+
+    const date = new Date(d)
+    return date.toLocaleDateString('en-PK', {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+    })
 };
 
 const getGreeting = () => {
@@ -205,19 +104,6 @@ const getGreeting = () => {
     return 'Good evening';
 };
 
-const buildSlots = (appointments) => {
-    const slots = [];
-    for (let minutes = 9 * 60; minutes < 17 * 60; minutes += 30) {
-        const h = String(Math.floor(minutes / 60)).padStart(2, '0');
-        const m = String(minutes % 60).padStart(2, '0');
-        const time = `${h}:${m}`;
-        const booked = appointments.find(
-            (a) => a.time === time && !CLOSED_STATUSES.includes(a.status)
-        );
-        slots.push({ time, booked: Boolean(booked) });
-    }
-    return slots;
-};
 
 const emptyMedicine = () => ({ id: crypto.randomUUID(), name: '', dose: '', duration: '' });
 
@@ -407,69 +293,101 @@ const ConsultationModal = ({ appointment, onClose, onSave }) => {
 /* -------------------------------------------------------------------------- */
 
 const Doctor = () => {
-    const [appointments, setAppointments] = useState(INITIAL_APPOINTMENTS);
+    const [appointments, setAppointments] = useState([]);
     const [followUps, setFollowUps] = useState(INITIAL_FOLLOW_UPS);
     const [activity, setActivity] = useState(INITIAL_ACTIVITY);
     const [filter, setFilter] = useState('all');
-    const [query, setQuery] = useState('');
-    const [availability, setAvailability] = useState('available');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
+    const [availability, setAvailability] = useState('');
     const [finishing, setFinishing] = useState(null);
-    const [now, setNow] = useState(Date.now());
     const [stats, setStats] = useState([])
     const [doctorName, setDoctorName] = useState('')
-    const [doctorId,setDoctorId] = useState('')
+    const [doctorId, setDoctorId] = useState('')
+    const [date, setDate] = useState('')
+    const [page, setPage] = useState(1)
+    const [totalAppointments, setTotalAppointments] = useState(0)
+    const [totalPages,setTotalPages] = useState(0)
 
-    const inProgress = appointments.find((a) => a.status === 'in-progress') || null;
+    const PAGE_LIMIT = 10;
 
     // get all appointments    
     const getAllAppointments = async () => {
+        const response = await api.get(`/doctor/get/all/appointments`,
+            {
+                params: {
+                    page,
+                    limit: PAGE_LIMIT,
+                    search: debouncedSearch,
+                    status: filter,
+                    date,
+                },
+
+            }
+        )
         try {
-            const result = await api.get('/doctor/get/all/appointments')
-            console.log(result)
+            setAppointments(response.appointments)
+            setTotalAppointments(response.totalAppointments.length)
+            setTotalPages(response.totalPages)
+
 
             setStats([
                 {
                     title: 'Total Appointments',
-                    value: result.appointments?.length ?? 0,
+                    value: response.totalAppointments?.length ?? 0,
                     icon: CalendarDays
                 },
                 {
                     title: 'Waiting',
-                    value: result.waiting?.length ?? 0,
+                    value: response.waiting?.length ?? 0,
                     icon: CalendarDays
 
                 },
                 {
                     title: 'Completed',
-                    value: result.completed?.length ?? 0,
+                    value: response.completed?.length ?? 0,
                     icon: CheckCheck
 
                 }
             ])
-            console.log(result)
         } catch (error) {
             console.log(error)
         }
-
     }
 
 
-    console.log(stats)
-
     useEffect(() => {
         getAllAppointments()
-    }, [])
+    }, [debouncedSearch, filter, page])
+
+
+    const handlePreviousPage = () => {
+        setPage((prev) => prev - 1)
+    }
+
+    const handleNextPage = () => {
+        setPage((prev) => prev + 1)
+    }
+
+
+
+    const getFilterCount = (key) => {
+        if (key === 'all') return totalAppointments;
+
+        return appointments.filter((appointment) => appointment.status === key).length;
+
+    };
 
 
 
 
-     // get doctor's name 
+    // get doctor's name 
     const getDoctorName = async () => {
         try {
             const response = await api.get('/doctor/get')
-            setDoctorName(response.doctorName)
-            setDoctorId(response.user?._id)
-            console.log(response)
+            console.log(response.user)
+            setDoctorName(response.user[0].name)
+            setDoctorId(response.user[0]._id)
+            setAvailability(response.user[0].availability)
         } catch (error) {
             console.log(error)
         }
@@ -480,15 +398,20 @@ const Doctor = () => {
     }, [])
 
 
-    console.log(doctorName)
-    console.log(doctorId)
 
 
     const updateDoctorStatus = async (status) => {
         try {
-            const response = await api.patch(`/staff/update/${doctorId}`,
+            const response = await api.patch(`/doctor/update-status/${doctorId}`,
                 { status }
             )
+
+            console.log(response)
+
+            setAvailability(response.availability)
+
+
+
             console.log(response)
         } catch (error) {
             console.log(error)
@@ -505,21 +428,6 @@ const Doctor = () => {
         setAppointments((prev) => prev.map((a) => (a.id === id ? { ...a, ...changes } : a)));
 
     /* Actions — swap the bodies for PATCH /appointments/:id/status */
-    const startConsultation = (appt) => {
-        updateAppointment(appt.id, { status: 'in-progress', startedAt: Date.now() });
-        setNow(Date.now());
-        logActivity(`Started consultation with ${appt.patient}`);
-    };
-
-    const markNoShow = (appt) => {
-        updateAppointment(appt.id, { status: 'no-show' });
-        logActivity(`${appt.patient} marked as no-show`);
-    };
-
-    const cancelAppointment = (appt) => {
-        updateAppointment(appt.id, { status: 'cancelled' });
-        logActivity(`Appointment with ${appt.patient} cancelled`);
-    };
 
     const completeConsultation = (payload) => {
         const appt = finishing;
@@ -547,43 +455,6 @@ const Doctor = () => {
 
 
 
-    /* Derived data */
-
-    const counts = useMemo(
-        () => ({
-            all: appointments.length,
-            upcoming: appointments.filter((a) => UPCOMING_STATUSES.includes(a.status)).length,
-            waiting: appointments.filter((a) => a.status === 'waiting').length,
-            completed: appointments.filter((a) => a.status === 'completed').length,
-            closed: appointments.filter((a) => CLOSED_STATUSES.includes(a.status)).length,
-        }),
-        [appointments]
-    );
-
-    const visibleAppointments = useMemo(() => {
-        const q = query.trim().toLowerCase();
-        return appointments
-            .filter((a) => {
-                if (filter === 'upcoming') return UPCOMING_STATUSES.includes(a.status);
-                if (filter === 'waiting') return a.status === 'waiting';
-                if (filter === 'completed') return a.status === 'completed';
-                if (filter === 'closed') return CLOSED_STATUSES.includes(a.status);
-                return true;
-            })
-            .filter((a) => !q || a.patient.toLowerCase().includes(q) || a.reason.toLowerCase().includes(q))
-            .sort((a, b) => a.time.localeCompare(b.time));
-    }, [appointments, filter, query]);
-
-    /* Next patient: waiting patients first, then earliest upcoming */
-    const nextPatient = useMemo(() => {
-        const upcoming = appointments
-            .filter((a) => UPCOMING_STATUSES.includes(a.status))
-            .sort((a, b) => a.time.localeCompare(b.time));
-        return upcoming.find((a) => a.status === 'waiting') || upcoming[0] || null;
-    }, [appointments]);
-
-    const slots = useMemo(() => buildSlots(appointments), [appointments]);
-
     const today = new Date().toLocaleDateString('en-PK', {
         weekday: 'long',
         day: 'numeric',
@@ -591,7 +462,6 @@ const Doctor = () => {
         year: 'numeric',
     });
 
-    const canStart = !inProgress && availability !== 'off';
 
 
     const handleLogout = async () => {
@@ -608,7 +478,7 @@ const Doctor = () => {
     return (
         <div className="min-h-screen bg-background p-6 font-inter">
             {/* Header */}
-            <div className=" mb-8 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+            <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                 <div>
                     <div className="flex items-center gap-2">
                         <Stethoscope size={24} className="text-primary" />
@@ -622,33 +492,39 @@ const Doctor = () => {
                 </div>
 
                 {/* Availability toggle — controls whether patients can book new slots */}
-                <div
-                    className="inline-flex rounded-lg border border-border bg-card p-1"
-                >
-                    {AVAILABILITY_OPTIONS.map((opt) => (
-                        <button
-                            key={opt.key}
-                            role="radio"
-                            onClick={() => updateDoctorStatus(opt.key) }
-                            className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition ${availability === opt.key
-                                ? 'bg-secondary text-primary'
-                                : 'text-muted-foreground hover:text-foreground'
-                                }`}
-                        >
-                            <span className={`h-2 w-2 rounded-full ${opt.dot}`} />
-                            {opt.label}
-                        </button>
-                    ))}
+
+                <div className='flex items-center space-x-8 '>
+
+                    <div
+                        className="flex  rounded-lg border border-border bg-card p-1"
+                    >
+                        {AVAILABILITY_OPTIONS.map((opt) => (
+                            <button
+                                key={opt.key}
+                                role="radio"
+                                onClick={() => updateDoctorStatus(opt.key)}
+                                className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition ${availability === opt.key
+                                    ? 'bg-secondary text-primary'
+                                    : 'text-muted-foreground hover:text-foreground'
+                                    }`}
+                            >
+                                <span className={`h-2 w-2 rounded-full ${opt.dot}`} />
+                                {opt.label}
+                            </button>
+                        ))}
+
+                    </div>
+
 
                     <div className=''>
 
                         <button onClick={handleLogout}
-                            className='bg-red-500 text-white rounded-lg px-2.5 py-1.5 text-sm '>
+                            className=' bg-red-500 text-white rounded-lg px-2.5 py-1.5 text-sm '>
                             logout
                         </button>
                     </div>
-
                 </div>
+
             </div>
 
             {/* Stats */}
@@ -671,87 +547,6 @@ const Doctor = () => {
                 })}
             </div>
 
-            {/* Now / Next up */}
-            <div className="mt-6 rounded-xl border border-border bg-card">
-                {inProgress ? (
-                    <div className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between">
-                        <div className="flex items-center gap-4">
-                            <div className="rounded-full bg-primary p-3">
-                                <Activity size={20} className="text-primary-foreground" />
-                            </div>
-                            <div>
-                                <p className="text-xs font-medium text-primary">In consultation now</p>
-                                <h2 className="mt-0.5 font-semibold text-card-foreground">
-                                    {inProgress.patient}
-                                    <span className="ml-2 text-sm font-normal text-muted-foreground">
-                                        {inProgress.age} yrs · {inProgress.gender}
-                                    </span>
-                                </h2>
-                                <p className="mt-0.5 text-sm text-muted-foreground">{inProgress.reason}</p>
-                            </div>
-                        </div>
-
-                        <div className="flex items-center gap-4">
-
-                            <button
-                                onClick={() => setFinishing(inProgress)}
-                                className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-                            >
-                                Finish consultation
-                            </button>
-                        </div>
-                    </div>
-                ) : nextPatient ? (
-                    <div className="grid gap-5 p-5 lg:grid-cols-3">
-                        <div className="lg:col-span-2">
-                            <p className="text-xs font-medium text-primary">
-                                {nextPatient.status === 'waiting' ? 'Waiting in reception' : 'Next up'}
-                            </p>
-                            <h2 className="mt-1 font-semibold text-card-foreground">
-                                {nextPatient.patient}
-                                <span className="ml-2 text-sm font-normal text-muted-foreground">
-                                    {nextPatient.age} yrs · {nextPatient.gender} · {formatTime(nextPatient.time)}
-                                </span>
-                            </h2>
-                            <p className="mt-1 text-sm text-muted-foreground">
-                                {nextPatient.type} — {nextPatient.reason}
-                            </p>
-
-                            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted-foreground">
-                                <span className="flex items-center gap-1">
-                                    <Phone size={12} /> {nextPatient.phone}
-                                </span>
-                                <span>Last visit: {nextPatient.lastVisit}</span>
-                                <span>Visits: {nextPatient.visitCount}</span>
-                            </div>
-
-                            {/* Placeholder for the AI feature: pre-visit summary built from past records */}
-                            <div className="mt-4 flex items-start gap-2 rounded-lg bg-secondary p-3">
-                                <Sparkles size={16} className="mt-0.5 shrink-0 text-primary" />
-                                <p className="text-xs text-card-foreground">
-                                    Pre-visit summary will appear here once the AI feature is connected — key history,
-                                    recurring complaints and last prescription.
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="flex items-center lg:justify-end">
-                            <button
-                                onClick={() => startConsultation(nextPatient)}
-                                disabled={!canStart}
-                                className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                                <Play size={16} />
-                                Start consultation
-                            </button>
-                        </div>
-                    </div>
-                ) : (
-                    <div className="p-5 text-sm text-muted-foreground">
-                        No more patients for today. Enjoy the break.
-                    </div>
-                )}
-            </div>
 
             {/* Main Content */}
             <div className="mt-6 ">
@@ -779,9 +574,9 @@ const Doctor = () => {
                                 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
                             />
                             <input
-                                value={query}
-                                onChange={(e) => setQuery(e.target.value)}
-                                placeholder="Search by patient or reason"
+                                value={debouncedSearch}
+                                onChange={(e) => setDebouncedSearch(e.target.value)}
+                                placeholder="Search by patient or doctor"
                                 aria-label="Search appointments"
                                 className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                             />
@@ -797,55 +592,48 @@ const Doctor = () => {
                                         : 'bg-muted text-muted-foreground hover:text-foreground'
                                         }`}
                                 >
-                                    {f.label} ({counts[f.key]})
+                                    {f.label} ({getFilterCount(f.key)})
                                 </button>
                             ))}
                         </div>
                     </div>
 
                     <div className="divide-y divide-border">
-                        {visibleAppointments.length === 0 && (
+                        {appointments?.length === 0 && (
                             <div className="p-8 text-center text-sm text-muted-foreground">
                                 No appointments match this view. Try a different filter or search.
                             </div>
                         )}
 
-                        {visibleAppointments.map((appointment) => {
+                        {appointments?.map((appointment) => {
                             const status = STATUS_CONFIG[appointment.status];
-                            const isOpen = UPCOMING_STATUSES.includes(appointment.status);
 
                             return (
                                 <div
-                                    key={appointment.id}
-                                    className="flex flex-col gap-3 p-5 transition hover:bg-muted/40 sm:flex-row sm:items-center sm:justify-between"
+                                    key={appointment._id}
+                                    className="flex flex-col gap-3 p-5
+                                     transition hover:bg-muted/40 sm:flex-row sm:items-center sm:justify-between"
                                 >
                                     <div className="flex items-center gap-4">
                                         <div className="rounded-full bg-secondary p-3">
                                             <UserRound size={20} className="text-primary" />
                                         </div>
+                                        <div className=''>
 
-                                        <div>
                                             <h3 className="text-sm font-medium text-card-foreground">
-                                                {appointment.patient}
+                                                {appointment.name}
                                                 <span className="ml-2 text-xs font-normal text-muted-foreground">
-                                                    {appointment.age} yrs · {appointment.gender}
+                                                    {appointment.phone}  {appointment.gender}
                                                 </span>
                                             </h3>
-                                            <p className="mt-1 text-xs text-muted-foreground">
-                                                {appointment.type} — {appointment.reason}
-                                            </p>
-                                            {appointment.status === 'completed' && appointment.diagnosis && (
-                                                <p className="mt-1 text-xs text-green-700">
-                                                    Diagnosis: {appointment.diagnosis}
-                                                </p>
-                                            )}
+
                                         </div>
                                     </div>
 
                                     <div className="flex items-center gap-3 sm:justify-end">
                                         <div className="text-right">
                                             <p className="text-sm font-medium text-card-foreground">
-                                                {formatTime(appointment.time)}
+                                                {formatDateTime(appointment.createdAt)}
                                             </p>
                                             <span
                                                 className={`mt-1 inline-block rounded-full px-2.5 py-1 text-xs font-medium ${status.className}`}
@@ -854,57 +642,37 @@ const Doctor = () => {
                                             </span>
                                         </div>
 
-                                        {isOpen && (
-                                            <div className="flex items-center gap-1">
-                                                <button
-                                                    onClick={() => startConsultation(appointment)}
-                                                    disabled={!canStart}
-                                                    title={
-                                                        inProgress
-                                                            ? 'Finish the current consultation first'
-                                                            : availability === 'off'
-                                                                ? 'You are marked off duty'
-                                                                : 'Start consultation'
-                                                    }
-                                                    aria-label={`Start consultation with ${appointment.patient}`}
-                                                    className="rounded-lg bg-primary p-2 text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
-                                                >
-                                                    <Play size={14} />
-                                                </button>
-                                                <button
-                                                    onClick={() => markNoShow(appointment)}
-                                                    title="Mark as no-show"
-                                                    aria-label={`Mark ${appointment.patient} as no-show`}
-                                                    className="rounded-lg border border-border p-2 text-muted-foreground hover:bg-muted"
-                                                >
-                                                    <UserX size={14} />
-                                                </button>
-                                                <button
-                                                    onClick={() => cancelAppointment(appointment)}
-                                                    title="Cancel appointment"
-                                                    aria-label={`Cancel appointment for ${appointment.patient}`}
-                                                    className="rounded-lg border border-border p-2 text-muted-foreground hover:bg-muted"
-                                                >
-                                                    <Ban size={14} />
-                                                </button>
-                                            </div>
-                                        )}
-
-                                        {appointment.status === 'in-progress' && (
-                                            <button
-
-                                                onClick={() => setFinishing(appointment)}
-                                                className="rounded-lg border border-primary px-3 py-1.5 text-xs font-medium text-primary hover:bg-secondary"
-                                            >
-                                                Finish
-                                            </button>
-                                        )}
+                                        <button
+                                            onClick={() => setFinishing(appointment)}
+                                            className="rounded-lg border border-primary px-3 py-1.5 text-xs font-medium text-primary hover:bg-secondary"
+                                        >
+                                            Finish
+                                        </button>
                                     </div>
                                 </div>
                             );
                         })}
                     </div>
+
+                    <div className='flex items-center justify-between p-5' >
+
+                        <div className=''>
+                            showing {appointments.length} {" "} of {totalAppointments}
+                        </div>
+
+                        <div className='flex gap-3 items-center '>
+                            <button className='h-9 px-3 rounded-lg border border-border text-sm text-muted-foreground disabled:opacity-50 cursor-pointer' onClick={handlePreviousPage}
+                                disabled={page === 1}
+                            >prev</button>
+                            {page}
+                            <button className='h-9 px-3 rounded-lg border border-border text-sm text-muted-foreground disabled:opacity-50 cursor-pointer' onClick={handleNextPage}
+                                disabled={page === totalPages}
+                            >next</button>
+                        </div>
+                    </div>
+
                 </div>
+
 
             </div>
 

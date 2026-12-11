@@ -11,7 +11,7 @@ const AppointmentSchema = new Schema(
         },
 
         clinicId: {
-            type: Schema.Types.ObjectId,
+            type: mongoose.Schema.Types.ObjectId,
             ref: "Clinic",
             required: true
         },

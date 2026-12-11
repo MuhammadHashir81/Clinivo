@@ -93,8 +93,8 @@ const Field = ({ label, htmlFor, children }) => (
 /*  Booking modal (appointment details + payment in one place)                 */
 /* -------------------------------------------------------------------------- */
 const BookingModal = ({ doctors, open, onClose, onSubmit, isSubmitting, submitError, onDoctorSearch }) => {
-    const [form, setForm] = useState({ name: '', phone: '', doctorId: '', gender: 'male' });
 
+    const [form, setForm] = useState({ name: '', phone: '', doctorId: '', gender: 'male' });
 
     useEffect(() => {
 
@@ -110,7 +110,6 @@ const BookingModal = ({ doctors, open, onClose, onSubmit, isSubmitting, submitEr
         const doctor = doctors.find((item) => item._id === form.doctorId);
         if (doctor) onSubmit({ name: form.name.trim(), phone: form.phone.trim(), gender: form.gender, doctorId: doctor._id, doctorName: doctor.name });
     };
-
 
 
     return (
@@ -269,9 +268,9 @@ const Receptionist = () => {
     const [sideDoctors, setSideDoctors] = useState([])
     const [sideTotalDoctors, setSideTotalDoctors] = useState('')
     const [sideTotalPages, setSideTotalPages] = useState(0)
+    const [sideLoading, setSideLoading] = useState(false)
     const [loading, setLoading] = useState(false)
     const [sidePage, setSidePage] = useState(1)
-    const [error, setError] = useState('')
     const [sideDoctorError, setSideDoctorError] = useState('')
 
 
@@ -331,13 +330,13 @@ const Receptionist = () => {
 
     const getAllSideDoctors = async () => {
         try {
-            setLoading(true)
+            setSideLoading(true)
 
             const response = await api.get(`/staff/get-all/doctors?page=${sidePage}&limit=${limit}&search=${sideDoctorSearch}`)
             setSideDoctors(response.doctors)
             setSideTotalDoctors(response.totalDoctors)
             setSideTotalPages(response.totalPages)
-            setLoading(false)
+            setSideLoading(false)
         } catch (error) {
             setSideDoctorError(
                 error.response?.data?.message ||
@@ -345,7 +344,7 @@ const Receptionist = () => {
                 "Could not load doctors."
             );
             console.log(error)
-            setLoading(false)
+            setSideLoading(false)
         }
     }
 
@@ -391,10 +390,12 @@ const Receptionist = () => {
     const handleGetAllAppointments = async () => {
         try {
             const response = await api.get(`/receptionist/appointment/get/today?page=${page}&limit=${limit}&search=${debouncedSearch}`)
-
+            console.log(response)
 
             setAppointments(response.appointments)
             setTotalPages(response.totalPages)
+            setTotalAppointments(totalAppointments.length)
+
 
             const getWaitingStatus = response.appts.filter((appt) => (
                 appt.status === 'waiting'
@@ -416,12 +417,12 @@ const Receptionist = () => {
                 },
                 {
                     title: "Waiting Now",
-                    value: getWaitingStatus.length,
+                    value: getWaitingStatus?.length,
                     icon: CalendarDays
                 },
                 {
                     title: "Completed",
-                    value: getCompletedStatus.length,
+                    value: getCompletedStatus?.length,
                     icon: CheckCheck
                 },
             ])
@@ -459,7 +460,6 @@ const Receptionist = () => {
     // previous and next page 
 
     const handlePreviousPage = () => {
-        console.log('fsdf')
         setPage((prev) => prev - 1)
 
     }
@@ -663,10 +663,9 @@ const Receptionist = () => {
                                 disabled={page === 1}
                             >previous</button>
                             <button className="h-9 w-9 px-3 rounded-lg bg-primary text-primary-foreground text-sm "
-
                             >
-                                {page}
 
+                                {page}
 
                             </button>
                             <button className='h-9 px-3 rounded-lg border border-border text-sm text-muted-foreground  cursor-pointer disabled:opacity-50'
@@ -698,7 +697,7 @@ const Receptionist = () => {
 
                         <div className="mt-4 space-y-4">
 
-                            {loading ? (
+                            {sideLoading ? (
                                 <div className='flex justify-center'>
 
                                     <Loader size={30} className='animate-spin text-primary text-center' />
