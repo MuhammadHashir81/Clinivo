@@ -5,8 +5,6 @@ import { User } from "../models/user.schema.js";
 import mongoose from "mongoose";
 
 
-
-
 // get doctor 
 const getDoctor = async (req, res) => {
     const { userId } = req
@@ -209,23 +207,38 @@ const getAllAppointments = async (req, res) => {
 
 
 // create prescription
-
 const createPrescription = async(req,res) =>{
     try {
         const { userId } = req
+        const { diagnosis, notes, medicines, patientId } = req.body
 
-        const prescription = await Prescription.create({
+        if(!diagnosis || !notes || !medicines){
+           return res.status(400).json({error:'all fields are required'})
+        }
 
+        const createPrescription = await Prescription.create({
+            userId,
+            patientId,
+            diagnosis, 
+            notes,
+            medicines
         })
+
+
+        res.status(201).json({
+            success:'prescription created',
+            createPrescription
+            })
+        
     } catch (error) {
         console.log(error)
-        
+        res.status(500).json({ error })
     }
 }
 
 
 
-export { updateDoctorStatus, getAllAppointments, getDoctor }
+export { updateDoctorStatus, getAllAppointments, getDoctor, createPrescription }
 
 
 

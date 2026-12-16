@@ -9,6 +9,7 @@ import { doctorRouter } from './routes/doctor.route.js';
 import cookieParser from "cookie-parser";
 import { clinicRouter } from './routes/clinic.route.js';
 import { receptionistRouter } from './routes/receptionist.route.js';
+import { appointmentRouter } from './routes/appointment.route.js';
 
 const app = express();
 
@@ -37,8 +38,6 @@ app.get('/', (req, res) => {
 
 
 
-console.log("API URL:", process.env.API_URL);
-console.log("PORT:", process.env.PORT);
 
 app.use('/auth',authRouter)
 app.use('/admin',adminRouter)
@@ -46,6 +45,8 @@ app.use('/staff',staffRouter)
 app.use('/clinic',clinicRouter)
 app.use('/doctor',doctorRouter)
 app.use('/receptionist',receptionistRouter)
+app.use('/appointment',appointmentRouter)
+
 app.listen(port, () => {
   console.log(`Clinivo is listening on port ${port}`);
 });

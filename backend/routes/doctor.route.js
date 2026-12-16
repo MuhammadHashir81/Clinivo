@@ -1,5 +1,5 @@
 import {Router} from "express";
-import { getAllAppointments, getDoctor, updateDoctorStatus } from "../controllers/doctor.controller.js";
+import { getAllAppointments, getDoctor, updateDoctorStatus, createPrescription } from "../controllers/doctor.controller.js";
 import { verifyUser } from "../middleware/AuthMiddleware.js";
 
 export const doctorRouter = Router();
@@ -7,4 +7,4 @@ export const doctorRouter = Router();
 doctorRouter.patch("/update-status/:id", verifyUser, updateDoctorStatus);
 doctorRouter.get('/get/all/appointments', verifyUser, getAllAppointments)
 doctorRouter.get('/get',verifyUser,getDoctor)
-doctorRouter.post('/create-prescription',verifyUser,)
+doctorRouter.post('/create-prescription', verifyUser, createPrescription)

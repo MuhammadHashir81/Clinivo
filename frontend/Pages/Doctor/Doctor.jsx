@@ -2,32 +2,15 @@ import { useEffect, useState } from 'react';
 import { api } from '../../services/api';
 import {
     CalendarDays,
-    Users,
-    CheckCircle,
-    Clock,
     UserRound,
-    FileText,
     ArrowRight,
     Stethoscope,
     Search,
-    Play,
     X,
     Plus,
     Trash2,
-    Bell,
-    UserX,
-    Ban,
-    Hourglass,
-    Sparkles,
-    Phone,
-    CalendarClock,
-    Activity,
-    Timer,
-    Send,
-    LogOut,
-    User,
     CheckCheck,
-    Filter
+    LogOut
 } from 'lucide-react';
 
 /* -------------------------------------------------------------------------- */
@@ -35,27 +18,6 @@ import {
 /* -------------------------------------------------------------------------- */
 
 
-
-const INITIAL_FOLLOW_UPS = [
-    { id: 'f1', patient: 'Zainab Fatima', due: 'Today', note: 'Lab report review', reminded: false },
-    { id: 'f2', patient: 'Kamran Butt', due: 'Tomorrow', note: 'Post-treatment check', reminded: false },
-    { id: 'f3', patient: 'Nadia Aslam', due: 'In 3 days', note: 'BP recheck', reminded: true },
-];
-
-const INITIAL_ACTIVITY = [
-    { id: 'n1', text: 'Sana Iqbal booked a 3:30 PM slot', time: '20 min ago' },
-    { id: 'n2', text: 'Usman Tariq checked in at reception', time: '8 min ago' },
-    { id: 'n3', text: 'Ali Khan visit completed', time: '1 hr ago' },
-];
-
-
-const FOLLOW_UP_OPTIONS = [
-    { value: '', label: 'No follow-up' },
-    { value: '3', label: 'In 3 days' },
-    { value: '7', label: 'In 1 week' },
-    { value: '14', label: 'In 2 weeks' },
-    { value: '30', label: 'In 1 month' },
-];
 
 const STATUS_CONFIG = {
     scheduled: { label: 'Scheduled', className: 'bg-muted text-muted-foreground' },
@@ -86,7 +48,7 @@ const AVAILABILITY_OPTIONS = [
 
 
 const formatDateTime = (d) => {
-
+    console.log(d)
     const date = new Date(d)
     return date.toLocaleDateString('en-PK', {
         day: "numeric",
@@ -111,31 +73,67 @@ const emptyMedicine = () => ({ id: crypto.randomUUID(), name: '', dose: '', dura
 /*  Consultation modal                                                         */
 /* -------------------------------------------------------------------------- */
 
-const ConsultationModal = ({ appointment, onClose, onSave }) => {
+
+const ConsultationModal = ({ appointment, onClose, getAllAppointments }) => {
+
     const [diagnosis, setDiagnosis] = useState('');
     const [notes, setNotes] = useState('');
     const [medicines, setMedicines] = useState([emptyMedicine()]);
-    const [followUp, setFollowUp] = useState('');
+    const [consultationErorr, setConsultationError] = useState('')
 
-    useEffect(() => {
-        const onKey = (e) => e.key === 'Escape' && onClose();
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [onClose]);
+
+
+
+    const handleCreatePrescription = async () => {
+        try {
+            const response = await api.post(`/doctor/create-prescription`,
+                {
+                    patientId: appointment._id,
+                    diagnosis,
+                    notes,
+                    medicines,
+                }
+
+            )
+            console.log(response)
+            return true
+
+        } catch (error) {
+            setConsultationError(error?.response?.data?.error)
+            return false
+        }
+
+    }
+
 
     const updateMedicine = (id, field, value) =>
         setMedicines((prev) => prev.map((m) => (m.id === id ? { ...m, [field]: value } : m)));
 
+
+
     const removeMedicine = (id) =>
         setMedicines((prev) => (prev.length === 1 ? [emptyMedicine()] : prev.filter((m) => m.id !== id)));
 
-    const handleSave = () => {
-        onSave({
-            diagnosis: diagnosis.trim(),
-            notes: notes.trim(),
-            prescription: medicines.filter((m) => m.name.trim()),
-            followUpDays: followUp ? Number(followUp) : null,
-        });
+
+    const handleSave = async () => {
+        const success = await handleCreatePrescription()
+        console.log(success)
+        console.log(appointment)
+
+        if (success) {
+            const response = await api.patch('/appointment/update-status',
+                {
+                    status: 'completed',
+                    appointmentId: appointment._id
+                }
+            )
+            console.log(response)
+            getAllAppointments()
+
+            onClose()
+
+        }
+        // [emptyMedicine()]
     };
 
     const inputClass =
@@ -158,9 +156,7 @@ const ConsultationModal = ({ appointment, onClose, onSave }) => {
                         <h2 id="consultation-title" className="font-semibold text-card-foreground">
                             Finish consultation
                         </h2>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            {appointment.patient} · {appointment.age} yrs · {appointment.reason}
-                        </p>
+
                     </div>
                     <button
                         onClick={onClose}
@@ -215,21 +211,18 @@ const ConsultationModal = ({ appointment, onClose, onSave }) => {
                             {medicines.map((med) => (
                                 <div key={med.id} className="grid grid-cols-12 gap-2">
                                     <input
-                                        aria-label="Medicine name"
                                         value={med.name}
                                         onChange={(e) => updateMedicine(med.id, 'name', e.target.value)}
                                         placeholder="Medicine"
                                         className={`${inputClass} col-span-5`}
                                     />
                                     <input
-                                        aria-label="Dose"
                                         value={med.dose}
                                         onChange={(e) => updateMedicine(med.id, 'dose', e.target.value)}
                                         placeholder="Dose (1+0+1)"
                                         className={`${inputClass} col-span-3`}
                                     />
                                     <input
-                                        aria-label="Duration"
                                         value={med.duration}
                                         onChange={(e) => updateMedicine(med.id, 'duration', e.target.value)}
                                         placeholder="5 days"
@@ -247,26 +240,7 @@ const ConsultationModal = ({ appointment, onClose, onSave }) => {
                         </div>
                     </div>
 
-                    <div>
-                        <label className="mb-1.5 block text-sm font-medium text-card-foreground" htmlFor="followup">
-                            Follow-up
-                        </label>
-                        <select
-                            id="followup"
-                            value={followUp}
-                            onChange={(e) => setFollowUp(e.target.value)}
-                            className={inputClass}
-                        >
-                            {FOLLOW_UP_OPTIONS.map((o) => (
-                                <option key={o.value} value={o.value}>
-                                    {o.label}
-                                </option>
-                            ))}
-                        </select>
-                        <p className="mt-1.5 text-xs text-muted-foreground">
-                            A reminder is sent to the patient by SMS/WhatsApp before the follow-up date.
-                        </p>
-                    </div>
+                    <p className='text-red-500 text-sm text-end'>{consultationErorr}</p>
                 </div>
 
                 <div className="flex justify-end gap-3 border-t border-border p-5">
@@ -281,6 +255,7 @@ const ConsultationModal = ({ appointment, onClose, onSave }) => {
                         className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
                     >
                         Save and complete
+
                     </button>
                 </div>
             </div>
@@ -294,8 +269,6 @@ const ConsultationModal = ({ appointment, onClose, onSave }) => {
 
 const Doctor = () => {
     const [appointments, setAppointments] = useState([]);
-    const [followUps, setFollowUps] = useState(INITIAL_FOLLOW_UPS);
-    const [activity, setActivity] = useState(INITIAL_ACTIVITY);
     const [filter, setFilter] = useState('all');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [availability, setAvailability] = useState('');
@@ -306,7 +279,12 @@ const Doctor = () => {
     const [date, setDate] = useState('')
     const [page, setPage] = useState(1)
     const [totalAppointments, setTotalAppointments] = useState(0)
-    const [totalPages,setTotalPages] = useState(0)
+    const [totalPages, setTotalPages] = useState(0)
+    const [filterCounts, setFilterCounts] = useState({
+        all: 0,
+        waiting: 0,
+        completed: 0
+    });
 
     const PAGE_LIMIT = 10;
 
@@ -324,6 +302,8 @@ const Doctor = () => {
 
             }
         )
+
+        console.log(response)
         try {
             setAppointments(response.appointments)
             setTotalAppointments(response.totalAppointments.length)
@@ -349,6 +329,12 @@ const Doctor = () => {
 
                 }
             ])
+
+            setFilterCounts({
+                all: response.totalAppointments?.length ?? 0,
+                waiting: response.waiting?.length ?? 0,
+                completed: response.completed?.length ?? 0
+            });
         } catch (error) {
             console.log(error)
         }
@@ -370,12 +356,6 @@ const Doctor = () => {
 
 
 
-    const getFilterCount = (key) => {
-        if (key === 'all') return totalAppointments;
-
-        return appointments.filter((appointment) => appointment.status === key).length;
-
-    };
 
 
 
@@ -399,60 +379,20 @@ const Doctor = () => {
 
 
 
-
+    // update doctor status
     const updateDoctorStatus = async (status) => {
         try {
             const response = await api.patch(`/doctor/update-status/${doctorId}`,
                 { status }
             )
 
-            console.log(response)
-
             setAvailability(response.availability)
-
-
 
             console.log(response)
         } catch (error) {
             console.log(error)
         }
     }
-
-
-
-
-    const logActivity = (text) =>
-        setActivity((prev) => [{ id: crypto.randomUUID(), text, time: 'Just now' }, ...prev].slice(0, 6));
-
-    const updateAppointment = (id, changes) =>
-        setAppointments((prev) => prev.map((a) => (a.id === id ? { ...a, ...changes } : a)));
-
-    /* Actions — swap the bodies for PATCH /appointments/:id/status */
-
-    const completeConsultation = (payload) => {
-        const appt = finishing;
-        updateAppointment(appt.id, {
-            status: 'completed',
-            diagnosis: payload.diagnosis || 'Not recorded',
-            notes: payload.notes,
-            prescription: payload.prescription,
-        });
-        if (payload.followUpDays) {
-            setFollowUps((prev) => [
-                {
-                    id: crypto.randomUUID(),
-                    patient: appt.patient,
-                    due: `In ${payload.followUpDays} days`,
-                    note: payload.diagnosis || 'Follow-up visit',
-                    reminded: false,
-                },
-                ...prev,
-            ]);
-        }
-        logActivity(`Consultation with ${appt.patient} completed`);
-        setFinishing(null);
-    };
-
 
 
     const today = new Date().toLocaleDateString('en-PK', {
@@ -518,10 +458,23 @@ const Doctor = () => {
 
                     <div className=''>
 
-                        <button onClick={handleLogout}
-                            className=' bg-red-500 text-white rounded-lg px-2.5 py-1.5 text-sm '>
-                            logout
-                        </button>
+<button
+    onClick={handleLogout}
+    className="
+        inline-flex items-center justify-center gap-2
+        rounded-lg border border-red-200
+        bg-red-50 px-4 py-2
+        text-sm font-medium text-red-600
+        transition-all duration-200
+        hover:border-red-300 hover:bg-red-100
+        active:scale-95
+        focus:outline-none focus:ring-2
+        focus:ring-red-500/30
+    "
+>
+    <LogOut size={16} strokeWidth={2} />
+    <span>Logout</span>
+</button>
                     </div>
                 </div>
 
@@ -560,10 +513,10 @@ const Doctor = () => {
                             </p>
                         </div>
 
-                        <button className="flex items-center gap-1 text-sm font-medium text-primary hover:text-primary/80">
+                        {/* <button className="flex items-center gap-1 text-sm font-medium text-primary hover:text-primary/80">
                             View all
                             <ArrowRight size={16} />
-                        </button>
+                        </button> */}
                     </div>
 
                     {/* Search + filters */}
@@ -592,7 +545,7 @@ const Doctor = () => {
                                         : 'bg-muted text-muted-foreground hover:text-foreground'
                                         }`}
                                 >
-                                    {f.label} ({getFilterCount(f.key)})
+                                    {f.label} {filterCounts[f.key]}
                                 </button>
                             ))}
                         </div>
@@ -633,7 +586,7 @@ const Doctor = () => {
                                     <div className="flex items-center gap-3 sm:justify-end">
                                         <div className="text-right">
                                             <p className="text-sm font-medium text-card-foreground">
-                                                {formatDateTime(appointment.createdAt)}
+                                                {formatDateTime(appointment.date)}
                                             </p>
                                             <span
                                                 className={`mt-1 inline-block rounded-full px-2.5 py-1 text-xs font-medium ${status.className}`}
@@ -644,7 +597,7 @@ const Doctor = () => {
 
                                         <button
                                             onClick={() => setFinishing(appointment)}
-                                            className="rounded-lg border border-primary px-3 py-1.5 text-xs font-medium text-primary hover:bg-secondary"
+                                            className={`rounded-lg border border-primary px-3 py-1.5 text-xs font-medium text-primary hover:bg-secondary ${appointment.status === 'waiting' ? 'block' : 'hidden'}`}
                                         >
                                             Finish
                                         </button>
@@ -680,7 +633,8 @@ const Doctor = () => {
                 <ConsultationModal
                     appointment={finishing}
                     onClose={() => setFinishing(null)}
-                    onSave={completeConsultation}
+                    getAllAppointments={getAllAppointments}
+
                 />
             )}
         </div>

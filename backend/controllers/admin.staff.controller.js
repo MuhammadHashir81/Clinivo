@@ -846,3 +846,5 @@ export const getReceptionist = async (req, res) => {
         console.log(error)
     }
 }
+
+

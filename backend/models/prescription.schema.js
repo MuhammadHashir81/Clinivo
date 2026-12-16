@@ -5,26 +5,26 @@ const PrescriptionSchema = new Schema(
     {
 
         userId:{
-         type: mongoose.Schema.Types.ObjectId,
-         ref:'Appointment',
-         required:true
-        },
-
-        doctorId:{
             type:mongoose.Schema.Types.ObjectId,
             ref:'User',
             required:true
+        },
+
+        patientId:{
+         type: mongoose.Schema.Types.ObjectId,
+         ref:'Appointment',
+         required:true
         },
 
         diagnosis: {
             type: String,
         },
 
-        clinicalNotes: {
+        notes: {
             type: String
         },
 
-        prescription: [
+        medicines: [
             {
                 name: {
                     type: String,
@@ -47,4 +47,4 @@ const PrescriptionSchema = new Schema(
 
 const Prescription = mongoose.model('prescription', PrescriptionSchema)
 
-export {Prescription}
+export { Prescription }
