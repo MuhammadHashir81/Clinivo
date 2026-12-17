@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../services/api';
+import { Link } from 'react-router-dom';
 import {
     CalendarDays,
     UserRound,
@@ -14,7 +15,7 @@ import {
 } from 'lucide-react';
 
 /* -------------------------------------------------------------------------- */
-/*  Mock data — replace with API calls (GET /doctor/appointments?date=today)   */
+/*  Appointment status and doctor availability display options                 */
 /* -------------------------------------------------------------------------- */
 
 
@@ -276,7 +277,6 @@ const Doctor = () => {
     const [stats, setStats] = useState([])
     const [doctorName, setDoctorName] = useState('')
     const [doctorId, setDoctorId] = useState('')
-    const [date, setDate] = useState('')
     const [page, setPage] = useState(1)
     const [totalAppointments, setTotalAppointments] = useState(0)
     const [totalPages, setTotalPages] = useState(0)
@@ -288,26 +288,21 @@ const Doctor = () => {
 
     const PAGE_LIMIT = 10;
 
-    // get all appointments    
+    // get today's appointments
     const getAllAppointments = async () => {
-        const response = await api.get(`/doctor/get/all/appointments`,
-            {
+        try {
+            const response = await api.get('/doctor/get/today/appointments', {
                 params: {
                     page,
                     limit: PAGE_LIMIT,
                     search: debouncedSearch,
                     status: filter,
-                    date,
                 },
+            });
 
-            }
-        )
-
-        console.log(response)
-        try {
-            setAppointments(response.appointments)
-            setTotalAppointments(response.totalAppointments.length)
-            setTotalPages(response.totalPages)
+            setAppointments(response.appointments ?? [])
+            setTotalAppointments(response.matchingAppointments ?? response.totalAppointments?.length ?? 0)
+            setTotalPages(response.totalPages ?? 0)
 
 
             setStats([
@@ -433,7 +428,14 @@ const Doctor = () => {
 
                 {/* Availability toggle — controls whether patients can book new slots */}
 
-                <div className='flex items-center space-x-8 '>
+                <div className='flex flex-wrap items-center gap-3 md:gap-8'>
+
+                    <Link
+                        to="/doctor/appointments"
+                        className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-primary transition hover:bg-secondary"
+                    >
+                        All appointments
+                    </Link>
 
                     <div
                         className="flex  rounded-lg border border-border bg-card p-1"
@@ -458,23 +460,21 @@ const Doctor = () => {
 
                     <div className=''>
 
-<button
-    onClick={handleLogout}
-    className="
+                        <button
+                            onClick={handleLogout}
+                            className="
         inline-flex items-center justify-center gap-2
         rounded-lg border border-red-200
         bg-red-50 px-4 py-2
         text-sm font-medium text-red-600
         transition-all duration-200
-        hover:border-red-300 hover:bg-red-100
-        active:scale-95
-        focus:outline-none focus:ring-2
+        hover:border-red-300 hover:bg-red-100 focus:ring-2
         focus:ring-red-500/30
     "
->
-    <LogOut size={16} strokeWidth={2} />
-    <span>Logout</span>
-</button>
+                        >
+                            <LogOut size={16} strokeWidth={2} />
+                            <span>Logout</span>
+                        </button>
                     </div>
                 </div>
 
@@ -507,7 +507,9 @@ const Doctor = () => {
                 <div className="rounded-xl border border-border bg-card lg:col-span-2">
                     <div className="flex items-center justify-between border-b border-border p-5">
                         <div>
-                            <h2 className="font-semibold text-card-foreground">Today's Appointments</h2>
+                            <h2 className="font-semibold text-card-foreground">
+                                Today's Appointments
+                            </h2>
                             <p className="mt-1 text-sm text-muted-foreground">
                                 Your scheduled appointments for today.
                             </p>
@@ -619,7 +621,7 @@ const Doctor = () => {
                             >prev</button>
                             {page}
                             <button className='h-9 px-3 rounded-lg border border-border text-sm text-muted-foreground disabled:opacity-50 cursor-pointer' onClick={handleNextPage}
-                                disabled={page === totalPages}
+                                disabled={page >= totalPages}
                             >next</button>
                         </div>
                     </div>

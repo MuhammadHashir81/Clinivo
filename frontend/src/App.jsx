@@ -24,6 +24,7 @@ const Clinic = lazy(()=>import('../Pages/Admin/Pages/Clinic'))
 // doctor imports
 const DoctorSignin = lazy(()=>import('../Pages/Doctor/Pages/Signin'))
 const Doctor = lazy(()=>import('../Pages/Doctor/Doctor')) 
+const DoctorAllAppointments = lazy(()=>import('../Pages/Doctor/Pages/AllAppointments'))
 
 
 
@@ -86,6 +87,13 @@ const App = () => {
             <Doctor/>
             </ProtectedRoute>
             
+          }/>
+
+          <Route path='/doctor/appointments'
+          element={
+            <ProtectedRoute role='doctor' loginPath='/doctor/sign-in' allowedRoles={['doctor']}>
+              <DoctorAllAppointments />
+            </ProtectedRoute>
           }/>
 
 

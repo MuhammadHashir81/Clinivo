@@ -261,7 +261,7 @@ const Receptionist = () => {
     const limit = 10
     const [search, setSearch] = useState('')
     const [debouncedSearch, setDebouncedSearch] = useState('')
-    const [totalPages, setTotalPages] = useState(0)
+    const [totalPages, setTotalPages] = useState(1)
     const [totalAppointments, setTotalAppointments] = useState(0)
     const [doctorSearch, setDoctorSearch] = useState('');
     const [sideDoctorSearch, setSideDoctorSearch] = useState([])
@@ -272,6 +272,8 @@ const Receptionist = () => {
     const [loading, setLoading] = useState(false)
     const [sidePage, setSidePage] = useState(1)
     const [sideDoctorError, setSideDoctorError] = useState('')
+    const [waitingAppointments,setWaitingAppointments] = useState('')
+
 
 
 
@@ -333,6 +335,8 @@ const Receptionist = () => {
             setSideLoading(true)
 
             const response = await api.get(`/staff/get-all/doctors?page=${sidePage}&limit=${limit}&search=${sideDoctorSearch}`)
+            console.log(response)
+            setWaitingAppointments(response.waiting)
             setSideDoctors(response.doctors)
             setSideTotalDoctors(response.totalDoctors)
             setSideTotalPages(response.totalPages)
@@ -390,11 +394,11 @@ const Receptionist = () => {
     const handleGetAllAppointments = async () => {
         try {
             const response = await api.get(`/receptionist/appointment/get/today?page=${page}&limit=${limit}&search=${debouncedSearch}`)
-            console.log(response)
+            console.log(response.totalAppointments)
 
             setAppointments(response.appointments)
             setTotalPages(response.totalPages)
-            setTotalAppointments(totalAppointments.length)
+            setTotalAppointments(response.totalAppointments ?? 0 )
 
 
             const getWaitingStatus = response.appts.filter((appt) => (
@@ -468,6 +472,8 @@ const Receptionist = () => {
     const handleNextPage = () => {
         setPage((prev) => prev + 1)
     }
+
+
 
 
     return (
@@ -722,9 +728,6 @@ const Receptionist = () => {
                                                     </p>
                                                     <p className="truncate text-xs text-muted-foreground">
                                                         {d.specialization} · {formatPKR(d.consultationFee)}
-                                                    </p>
-                                                    <p className="mt-1 text-xs text-muted-foreground">
-                                                        {d.waiting ?? 0} waiting
                                                     </p>
                                                 </div>
                                                 <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-card-foreground">
