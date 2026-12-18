@@ -1,0 +1,178 @@
+import mongoose from "mongoose";
+import { Appointment } from "../models/appointment.schema.js";
+import { Clinic } from "../models/clinic.schema.js";
+
+const getDateRange = (filter) => {
+    const startDate = new Date();
+    const endDate = new Date();
+
+    endDate.setHours(23, 59, 59, 999);
+
+    if (filter === "today") {
+        startDate.setHours(0, 0, 0, 0);
+    }
+
+    if (filter === "last7days") {
+        startDate.setDate(startDate.getDate() - 6);
+        startDate.setHours(0, 0, 0, 0);
+    }
+
+    if (filter === "last14days") {
+        startDate.setDate(startDate.getDate() - 13);
+        startDate.setHours(0, 0, 0, 0);
+    }
+
+    if (filter === "thismonth") {
+        startDate.setDate(1);
+        startDate.setHours(0, 0, 0, 0);
+    }
+
+    if (filter === "lastmonth") {
+        // First day of previous month
+        startDate.setMonth(startDate.getMonth() - 1, 1);
+        startDate.setHours(0, 0, 0, 0);
+
+        // Last day of previous month
+        endDate.setDate(0);
+        endDate.setHours(23, 59, 59, 999);
+    }
+
+
+    if (filter === 'last3months') {
+        startDate.setMonth(startDate.getMonth() - 3, 1)
+        startDate.setHours(0, 0, 0, 0)
+
+        endDate.setDate(0);
+        endDate.setHours(23, 59, 59, 999);
+
+    }
+
+
+    if (filter === 'last6months') {
+        startDate.setMonth(startDate.getMonth() - 6, 1)
+        startDate.setHours(0, 0, 0, 0)
+        endDate.setDate(0);
+        endDate.setHours(23, 59, 59, 999);
+
+
+    }
+
+    if (filter === "thisyear") {
+        startDate.setMonth(0, 1);
+        startDate.setHours(0, 0, 0, 0);
+    }
+
+if (filter === "lastyear") {
+    // January 1 of previous year
+    startDate.setFullYear(startDate.getFullYear() - 1, 0, 1);
+    startDate.setHours(0, 0, 0, 0);
+
+    // December 31 of previous year
+    endDate.setFullYear(endDate.getFullYear() - 1, 11, 31);
+    endDate.setHours(23, 59, 59, 999);
+    
+}
+
+
+
+    return { startDate, endDate };
+};
+
+
+const getAdminAppointments = async (req, res) => {
+    try {
+        const { userId } = req;
+
+        const filter = req.query.filter || "today";
+
+        // if (!["today", "last7days"].includes(filter)) {
+        //     return res.status(400).json({
+        //         success: false,
+        //         message: "Invalid date filter"
+        //     });
+        // }
+
+        const { startDate, endDate } = getDateRange(filter);
+
+        // Find clinic belonging to logged-in admin
+        const clinic = await Clinic.findOne({ ownerId: userId });
+
+        if (!clinic) {
+            return res.status(404).json({
+                success: false,
+                message: "Clinic not found"
+            });
+        }
+
+        // Get appointments using aggregation pipeline
+        const result = await Appointment.aggregate([
+            {
+                $match: {
+                    clinicId: clinic._id,
+                    createdAt: {
+                        $gte: startDate,
+                        $lte: endDate
+                    }
+                }
+            },
+            {
+                $sort: {
+                    createdAt: -1
+                }
+            },
+            {
+                $facet: {
+                    appointments: [
+                        {
+                            $project: {
+                                userId: 1,
+                                clinicId: 1,
+                                doctorId: 1,
+                                name: 1,
+                                gender: 1,
+                                phone: 1,
+                                doctorName: 1,
+                                status: 1,
+                                createdAt: 1
+                            }
+                        }
+                    ],
+                    totalAppointments: [
+                        {
+                            $count: "count"
+                        }
+                    ]
+                }
+            }
+        ]);
+
+        const appointments = result[0].appointments
+
+        const waiting = appointments.filter(app => app.status === 'waiting')
+        const completed = appointments.filter(app => app.status === 'completed')
+
+        return res.status(200).json({
+            success: true,
+            filter,
+            appointments,
+            waiting,
+            completed,
+            totalAppointments:
+                result[0].totalAppointments[0]?.count || 0
+        });
+
+    } catch (error) {
+        console.error("Get Admin Appointments Error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
+    }
+};
+
+export { getAdminAppointments }
+
+
+
+
