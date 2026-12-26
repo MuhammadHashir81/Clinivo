@@ -42,6 +42,11 @@ const AppointmentSchema = new Schema(
             required: true
         },
 
+        consultationFee:{
+            type:Number
+        },
+        
+
 
         status: {
             type: String,

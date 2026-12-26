@@ -1,6 +1,6 @@
-import mongoose from "mongoose";
 import { Appointment } from "../models/appointment.schema.js";
 import { Clinic } from "../models/clinic.schema.js";
+import { Doctor } from "../models/doctor.schema.js";
 
 const getDateRange = (filter) => {
     const startDate = new Date();
@@ -42,7 +42,7 @@ const getDateRange = (filter) => {
         startDate.setMonth(startDate.getMonth() - 3, 1)
         startDate.setHours(0, 0, 0, 0)
 
-        endDate.setDate(0);
+        endDate.setMonth(endDate.getMonth() + 1, 0);
         endDate.setHours(23, 59, 59, 999);
 
     }
@@ -51,27 +51,28 @@ const getDateRange = (filter) => {
     if (filter === 'last6months') {
         startDate.setMonth(startDate.getMonth() - 6, 1)
         startDate.setHours(0, 0, 0, 0)
-        endDate.setDate(0);
+
+        endDate.setMonth(endDate.getMonth() + 1, 0);
         endDate.setHours(23, 59, 59, 999);
 
 
     }
 
     if (filter === "thisyear") {
-        startDate.setMonth(0, 1);
+        startDate.setMonth(0, 1);   
         startDate.setHours(0, 0, 0, 0);
     }
 
-if (filter === "lastyear") {
-    // January 1 of previous year
-    startDate.setFullYear(startDate.getFullYear() - 1, 0, 1);
-    startDate.setHours(0, 0, 0, 0);
+    if (filter === "lastyear") {
+        // January 1 of previous year
+        startDate.setFullYear(startDate.getFullYear() - 1, 0, 1);
+        startDate.setHours(0, 0, 0, 0);
 
-    // December 31 of previous year
-    endDate.setFullYear(endDate.getFullYear() - 1, 11, 31);
-    endDate.setHours(23, 59, 59, 999);
-    
-}
+        // December 31 of previous year
+        endDate.setFullYear(endDate.getFullYear() - 1, 11, 31);
+        endDate.setHours(23, 59, 59, 999);
+
+    }
 
 
 
@@ -84,13 +85,6 @@ const getAdminAppointments = async (req, res) => {
         const { userId } = req;
 
         const filter = req.query.filter || "today";
-
-        // if (!["today", "last7days"].includes(filter)) {
-        //     return res.status(400).json({
-        //         success: false,
-        //         message: "Invalid date filter"
-        //     });
-        // }
 
         const { startDate, endDate } = getDateRange(filter);
 
@@ -120,6 +114,8 @@ const getAdminAppointments = async (req, res) => {
                     createdAt: -1
                 }
             },
+
+
             {
                 $facet: {
                     appointments: [
@@ -141,13 +137,25 @@ const getAdminAppointments = async (req, res) => {
                         {
                             $count: "count"
                         }
+                    ],
+
+                    totalRevenue:[
+                        {
+                            $group:{
+                                _id:null,
+                                total:{
+                                    $sum:'$consultationFee'
+                                }
+                            }
+                        }
                     ]
                 }
             }
+            
+
         ]);
 
         const appointments = result[0].appointments
-
         const waiting = appointments.filter(app => app.status === 'waiting')
         const completed = appointments.filter(app => app.status === 'completed')
 
@@ -157,8 +165,13 @@ const getAdminAppointments = async (req, res) => {
             appointments,
             waiting,
             completed,
+            // subtotal: result[0].subtotal[0]?.amount ?? 0,
             totalAppointments:
-                result[0].totalAppointments[0]?.count || 0
+                result[0].totalAppointments[0]?.count || 0,
+
+                totalRevenue: 
+                result[0].totalRevenue[0]?.total || 0
+                
         });
 
     } catch (error) {

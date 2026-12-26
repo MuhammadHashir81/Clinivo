@@ -19,7 +19,7 @@ const handleAppointment = async (req, res) => {
 
         const clinicId = await Receptionist.findOne({ userId }).select('clinicId')
 
-        const { doctorId, name, gender, phone, doctorName } = req.body;
+        const { doctorId, name, gender, phone, doctorName, consultationFee } = req.body;
 
         if(!name){
             return res.status(400).json({error:'patient name is required'})
@@ -37,10 +37,15 @@ const handleAppointment = async (req, res) => {
             return res.status(400).json({error:'doctor is required'})
         }
         
+                if(!consultationFee){
+            return res.status(400).json({error:'doctor is required'})
+        }
+
 
         const appointment = await Appointment.create({
             userId,
             clinicId: clinicId.clinicId,
+            consultationFee,
             doctorId,
             name,
             gender,
@@ -55,7 +60,6 @@ const handleAppointment = async (req, res) => {
         res.status(500).json({ message: "Error booking appointment", error });
     }
 }
-
 
 
 // get all appointments

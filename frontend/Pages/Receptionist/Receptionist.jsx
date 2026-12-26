@@ -2,6 +2,7 @@ import Modal from '@mui/material/Modal';
 import { Autocomplete, TextField } from '@mui/material';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { formatPKR } from '../../src/utils/FormatPKR';
 import {
     CalendarDays,
     Hourglass,
@@ -16,6 +17,7 @@ import {
     CheckCheck,
     Loader
 } from 'lucide-react';
+
 import { api } from '../../services/api';
 import { useEffect } from 'react';
 
@@ -61,7 +63,6 @@ const inputClass =
     'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20';
 
 
-const formatPKR = (amount) => `Rs ${Number(amount || 0).toLocaleString('en-PK')}`;
 
 const getGreeting = () => {
     const hour = new Date().getHours();
@@ -94,12 +95,22 @@ const Field = ({ label, htmlFor, children }) => (
 /* -------------------------------------------------------------------------- */
 const BookingModal = ({ doctors, open, onClose, onSubmit, isSubmitting, submitError, onDoctorSearch }) => {
 
-    const [form, setForm] = useState({ name: '', phone: '', doctorId: '', gender: 'male' });
+    const [form, setForm] = useState({
+        name: '',
+        phone: '',
+        doctorId: '',
+        doctorName: '',
+        consultationFee: '',
+        gender: 'male'
+    });
+
+    const doctor = doctors.find((item) => item._id === form.doctorId);
 
     useEffect(() => {
 
         if (open) setForm({ name: '', phone: '', doctorId: doctors[0]?._id || '', gender: 'male' });
         onDoctorSearch('')
+
 
     }, [open]);
 
@@ -107,8 +118,18 @@ const BookingModal = ({ doctors, open, onClose, onSubmit, isSubmitting, submitEr
 
     const handleSubmit = (event) => {
         event.preventDefault();
-        const doctor = doctors.find((item) => item._id === form.doctorId);
-        if (doctor) onSubmit({ name: form.name.trim(), phone: form.phone.trim(), gender: form.gender, doctorId: doctor._id, doctorName: doctor.name });
+
+
+        if (doctor)
+            onSubmit(
+                {
+                    name: form.name.trim(),
+                    phone: form.phone.trim(),
+                    gender: form.gender,
+                    doctorId: doctor._id,
+                    doctorName: doctor.name,
+                    consultationFee: doctor.consultationFee
+                });
     };
 
 
@@ -178,7 +199,10 @@ const BookingModal = ({ doctors, open, onClose, onSubmit, isSubmitting, submitEr
                                         }
                                     }}
                                     onChange={(event, doctor) =>
-                                        setForm({ ...form, doctorId: doctor?._id || '' })
+                                        setForm({
+                                            ...form,
+                                            doctorId: doctor?._id || '',
+                                        })
                                     }
                                     getOptionLabel={(doctor) =>
                                         `${doctor.name} — ${doctor.specialization}`
@@ -190,8 +214,12 @@ const BookingModal = ({ doctors, open, onClose, onSubmit, isSubmitting, submitEr
                                             size="small"
 
                                         />
+
                                     )}
+
                                 />
+
+
                             </Field>
 
                             <Field label="Gender" htmlFor="bk-gender">
@@ -210,6 +238,21 @@ const BookingModal = ({ doctors, open, onClose, onSubmit, isSubmitting, submitEr
                                 </select>
 
                             </Field>
+
+
+                            <TextField
+                                label="Consultation Fee"
+                                value={
+                                    doctors.find((doctor) => doctor._id ===
+                                     form.doctorId)?.consultationFee ?? ''
+                                }
+                                size="small"
+                                fullWidth
+                                InputProps={{
+                                    readOnly: true,
+                                }}
+                            />
+
                         </div>
 
 
@@ -272,7 +315,7 @@ const Receptionist = () => {
     const [loading, setLoading] = useState(false)
     const [sidePage, setSidePage] = useState(1)
     const [sideDoctorError, setSideDoctorError] = useState('')
-    const [waitingAppointments,setWaitingAppointments] = useState('')
+    const [waitingAppointments, setWaitingAppointments] = useState('')
 
 
 
@@ -336,11 +379,13 @@ const Receptionist = () => {
 
             const response = await api.get(`/staff/get-all/doctors?page=${sidePage}&limit=${limit}&search=${sideDoctorSearch}`)
             console.log(response)
+
             setWaitingAppointments(response.waiting)
             setSideDoctors(response.doctors)
             setSideTotalDoctors(response.totalDoctors)
             setSideTotalPages(response.totalPages)
             setSideLoading(false)
+
         } catch (error) {
             setSideDoctorError(
                 error.response?.data?.message ||
@@ -394,11 +439,11 @@ const Receptionist = () => {
     const handleGetAllAppointments = async () => {
         try {
             const response = await api.get(`/receptionist/appointment/get/today?page=${page}&limit=${limit}&search=${debouncedSearch}`)
-            console.log(response.totalAppointments)
+            console.log(response)
 
             setAppointments(response.appointments)
             setTotalPages(response.totalPages)
-            setTotalAppointments(response.totalAppointments ?? 0 )
+            setTotalAppointments(response.totalAppointments ?? 0)
 
 
             const getWaitingStatus = response.appts.filter((appt) => (
@@ -414,7 +459,7 @@ const Receptionist = () => {
 
 
             setStatCards([
-                {
+                    {
                     title: "Today's Appointments",
                     value: response.appts?.length ?? 0,
                     icon: CalendarDays

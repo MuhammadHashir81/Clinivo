@@ -1,45 +1,34 @@
-import React from "react";
+
+import { api } from "../../../services/api";
+import { useEffect, useState } from "react";
+import { CartesianGrid, Legend, Line, LineChart, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+
+import { formatPKR } from "../../../src/utils/FormatPKR";
 import {
   CalendarDays,
   Users,
   Stethoscope,
   Wallet,
-  Clock3,
   XCircle,
   ArrowUpRight,
   ArrowDownRight,
   MoreHorizontal,
 } from "lucide-react";
 
-const stats = [
-  {
-    title: "Today's Appointments",
-    value: "24",
-    change: "+12.5%",
-    positive: true,
-    icon: CalendarDays,
-  },
-  {
-    title: "Total Patients",
-    value: "1,284",
-    change: "+8.2%",
-    positive: true,
-    icon: Users,
-  },
-  {
-    title: "Today's Revenue",
-    value: "Rs. 84,500",
-    change: "+14.6%",
-    positive: true,
-    icon: Wallet,
-  },
-  {
-    title: "Pending Payments",
-    value: "Rs. 32,800",
-    change: "-4.3%",
-    positive: true,
-    icon: Clock3,
-  },
+
+const revenueData = [
+  { name: "Jan", revenue: 45000, expenses: 12000 },
+  { name: "Feb", revenue: 60000, expenses: 18000 },
+  { name: "Mar", revenue: 52000, expenses: 15000 },
+  { name: "Apr", revenue: 75000, expenses: 22000 },
+  { name: "May", revenue: 68000, expenses: 19000 },
+  { name: "Jun", revenue: 90000, expenses: 25000 },
+  { name: "Jul", revenue: 85000, expenses: 23000 },
+  { name: "Aug", revenue: 110000, expenses: 30000 },
+  { name: "Sep", revenue: 95000, expenses: 27000 },
+  { name: "Oct", revenue: 125000, expenses: 35000 },
+  { name: "Nov", revenue: 115000, expenses: 32000 },
+  { name: "Dec", revenue: 140000, expenses: 40000 },
 ];
 
 const appointments = [
@@ -103,10 +92,56 @@ const doctors = [
   },
 ];
 
+const FILTERS = [
+  { label: "Today", value: "today" },
+  { label: "Last 7 Days", value: "last7days" },
+  { label: "Last 30 Days", value: "last14days" },
+  { label: "This Month", value: "thismonth" },
+  { label: "Last Month", value: "lastmonth" },
+  { label: "Last 3 Months", value: "last3months" },
+  { label: "Last 6 Months", value: "last6months" },
+  { label: "This Year", value: "thisyear" },
+  { label: "Last Year", value: "lastyear" },
+];
+
 const Dashboard = () => {
+
+
+  const [filter, setFilter] = useState('today')
+  const [totalAppointments, setTotalAppointments] = useState(0)
+  const [totalPatients, setTotalPatients] = useState(0)
+  const [totalRevenue, setTotalRevenue] = useState(0)
+
+
+
+  const getAllAppointments = async () => {
+    try {
+      const response = await api.get('/dashboard/get-stats', {
+        params: {
+          filter
+        }
+      })
+      console.log(response)
+
+      setTotalAppointments(response.appointments.length)
+      setTotalPatients(response.appointments.length)
+      setTotalRevenue(response.totalRevenue)
+
+      console.log(response)
+
+    } catch (error) {
+      console.log(error)
+    }
+  }
+
+
+  useEffect(() => {
+    getAllAppointments()
+  }, [filter])
+
   return (
     <div className="w-full min-h-screen bg-background p-6 lg:p-8">
-      
+
       {/* Header */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-8">
         <div>
@@ -118,118 +153,136 @@ const Dashboard = () => {
           </p>
         </div>
 
-        <select className="h-10 rounded-lg border border-border bg-card px-4 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary">
-          <option>Today</option>
-          <option>Last 7 Days</option>
-          <option>Last 30 Days</option>
-          <option>This Month</option>
-          <option>Last Month</option>
-          <option>This Year</option>
+        <select
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          className="h-10 rounded-lg border border-border bg-card px-4 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary"
+        >
+          {FILTERS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
         </select>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-6">
-        {stats.map((stat) => {
-          const Icon = stat.icon;
+      <div className="grid grid-cols-3 gap-5 mb-6">
 
-          return (
-            <div
-              key={stat.title}
-              className="bg-card border border-border rounded-xl p-5"
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">
-                    {stat.title}
-                  </p>
+        <div
+          className="bg-card border border-border rounded-xl p-5"
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-sm text-muted-foreground">
+                Total Appointments
+              </p>
 
-                  <h2 className="text-2xl font-semibold text-foreground mt-2">
-                    {stat.value}
-                  </h2>
-                </div>
-
-                <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center text-primary">
-                  <Icon size={20} />
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1 mt-4 text-xs">
-                {stat.positive ? (
-                  <ArrowUpRight size={14} className="text-green-600" />
-                ) : (
-                  <ArrowDownRight size={14} className="text-red-600" />
-                )}
-
-                <span
-                  className={
-                    stat.positive ? "text-green-600" : "text-red-600"
-                  }
-                >
-                  {stat.change}
-                </span>
-
-                <span className="text-muted-foreground ml-1">
-                  vs last period
-                </span>
-              </div>
+              <h2 className="text-2xl font-semibold text-foreground mt-2">
+                {totalAppointments}
+              </h2>
             </div>
-          );
-        })}
+
+            <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center text-primary">
+              <CalendarDays />
+            </div>
+          </div>
+
+        </div>
+
+        <div
+          className="bg-card border border-border rounded-xl p-5"
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-sm text-muted-foreground">
+                Total Patients
+              </p>
+
+              <h2 className="text-2xl font-semibold text-foreground mt-2">
+                {totalPatients}
+              </h2>
+            </div>
+
+            <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center text-primary">
+              <CalendarDays />
+            </div>
+          </div>
+
+        </div>
+
+        <div
+          className="bg-card border border-border rounded-xl p-5"
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-sm text-muted-foreground">
+                Total Revenue
+              </p>
+
+              <h2 className="text-2xl font-semibold text-foreground mt-2">
+                {formatPKR(totalRevenue)}
+              </h2>
+            </div>
+
+            <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center text-primary">
+              <CalendarDays />
+            </div>
+          </div>
+
+        </div>
+
+
       </div>
 
       {/* Main Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6">
 
-        {/* Revenue Chart */}
-        <div className="xl:col-span-2 bg-card border border-border rounded-xl p-5">
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h2 className="font-semibold text-foreground">
-                Revenue Overview
-              </h2>
-              <p className="text-xs text-muted-foreground mt-1">
-                Revenue generated over the selected period
-              </p>
-            </div>
 
-            <button className="p-2 rounded-lg hover:bg-muted">
-              <MoreHorizontal size={18} />
-            </button>
+        <div className="col-span-2 bg-card border border-border rounded-xl p-5">
+          <div className="mb-6">
+            <h2 className="font-semibold text-foreground">
+              Revenue Overview
+            </h2>
+
+            <p className="text-xs text-muted-foreground mt-1">
+              Revenue generated over the selected period
+            </p>
           </div>
 
-          {/* Simple chart placeholder */}
-          <div className="h-64 flex items-end gap-3 border-b border-border px-2">
-            {[45, 65, 52, 78, 58, 88, 72, 95, 70, 84, 76, 100].map(
-              (height, index) => (
-                <div
-                  key={index}
-                  className="flex-1 flex items-end h-full"
-                >
-                  <div
-                    className="w-full rounded-t-md bg-primary/80 hover:bg-primary transition"
-                    style={{ height: `${height}%` }}
-                  />
-                </div>
-              )
-            )}
-          </div>
+          <div className="w-full h-[300px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={revenueData}>
+                <CartesianGrid strokeDasharray="3 3" />
 
-          <div className="flex justify-between mt-3 text-xs text-muted-foreground">
-            <span>Jan</span>
-            <span>Feb</span>
-            <span>Mar</span>
-            <span>Apr</span>
-            <span>May</span>
-            <span>Jun</span>
-            <span>Jul</span>
-            <span>Aug</span>
-            <span>Sep</span>
-            <span>Oct</span>
-            <span>Nov</span>
-            <span>Dec</span>
+                <XAxis dataKey="name" />
+                <YAxis />
+
+                <Tooltip
+                  formatter={(value) => formatPKR(value)}
+                />
+
+                <Legend />
+
+                <Line
+                  type="monotone"
+                  dataKey="revenue"
+                  name="Revenue"
+                  stroke="#2563eb"
+                  strokeWidth={3}
+                  dot={false}
+                />
+
+              </LineChart>
+            </ResponsiveContainer>
           </div>
         </div>
+
+
+
+
+
+
 
         {/* Appointment Status */}
         <div className="bg-card border border-border rounded-xl p-5">
@@ -472,9 +525,8 @@ const StatusBadge = ({ status }) => {
 
   return (
     <span
-      className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium ${
-        styles[status]
-      }`}
+      className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium ${styles[status]
+        }`}
     >
       {status}
     </span>
