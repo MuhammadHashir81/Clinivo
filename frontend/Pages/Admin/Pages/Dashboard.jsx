@@ -6,30 +6,9 @@ import { CartesianGrid, Legend, Line, LineChart, XAxis, YAxis, Tooltip, Responsi
 import { formatPKR } from "../../../src/utils/FormatPKR";
 import {
   CalendarDays,
-  Users,
-  Stethoscope,
-  Wallet,
-  XCircle,
-  ArrowUpRight,
-  ArrowDownRight,
-  MoreHorizontal,
 } from "lucide-react";
 
 
-const revenueData = [
-  { name: "Jan", revenue: 45000, expenses: 12000 },
-  { name: "Feb", revenue: 60000, expenses: 18000 },
-  { name: "Mar", revenue: 52000, expenses: 15000 },
-  { name: "Apr", revenue: 75000, expenses: 22000 },
-  { name: "May", revenue: 68000, expenses: 19000 },
-  { name: "Jun", revenue: 90000, expenses: 25000 },
-  { name: "Jul", revenue: 85000, expenses: 23000 },
-  { name: "Aug", revenue: 110000, expenses: 30000 },
-  { name: "Sep", revenue: 95000, expenses: 27000 },
-  { name: "Oct", revenue: 125000, expenses: 35000 },
-  { name: "Nov", revenue: 115000, expenses: 32000 },
-  { name: "Dec", revenue: 140000, expenses: 40000 },
-];
 
 const appointments = [
   {
@@ -106,11 +85,33 @@ const FILTERS = [
 
 const Dashboard = () => {
 
-
   const [filter, setFilter] = useState('today')
   const [totalAppointments, setTotalAppointments] = useState(0)
   const [totalPatients, setTotalPatients] = useState(0)
   const [totalRevenue, setTotalRevenue] = useState(0)
+  const [waiting,setWaiting] = useState('')
+  const [completed,setCompleted] = useState('')
+
+
+
+  const getActiveDoctors = async()=>{
+    try {
+      const response = await api.get('/dashboard/get-active-doctors')
+      console.log(response)
+    } catch (error) {
+      console.log(error)
+      
+    }
+  }
+
+
+
+  useEffect(()=>{
+    getActiveDoctors()
+
+  },[])
+
+  
 
 
 
@@ -126,6 +127,8 @@ const Dashboard = () => {
       setTotalAppointments(response.appointments.length)
       setTotalPatients(response.appointments.length)
       setTotalRevenue(response.totalRevenue)
+      setWaiting(response.waiting)
+      setCompleted(response.completed)
 
       console.log(response)
 
@@ -239,47 +242,51 @@ const Dashboard = () => {
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6">
 
 
-        <div className="col-span-2 bg-card border border-border rounded-xl p-5">
-          <div className="mb-6">
+        <div className="col-span-2 bg-card border border-border rounded-xl">
+
+          <div className="p-5 border-b border-border">
             <h2 className="font-semibold text-foreground">
-              Revenue Overview
+              Most Active Doctors
             </h2>
 
             <p className="text-xs text-muted-foreground mt-1">
-              Revenue generated over the selected period
+              Doctors with the most appointments
             </p>
           </div>
 
-          <div className="w-full h-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={revenueData}>
-                <CartesianGrid strokeDasharray="3 3" />
+          <div className="p-5 space-y-5">
+            {doctors.map((doctor, index) => (
+              <div
+                key={doctor.name}
+                className="flex items-center gap-3"
+              >
+                <div className="w-9 h-9 rounded-full bg-secondary text-primary flex items-center justify-center text-sm font-semibold">
+                  {index + 1}
+                </div>
 
-                <XAxis dataKey="name" />
-                <YAxis />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-foreground truncate">
+                    {doctor.name}
+                  </p>
 
-                <Tooltip
-                  formatter={(value) => formatPKR(value)}
-                />
+                  <p className="text-xs text-muted-foreground truncate">
+                    {doctor.specialty}
+                  </p>
+                </div>
 
-                <Legend />
+                <div className="text-right">
+                  <p className="text-sm font-semibold text-foreground">
+                    {doctor.appointments}
+                  </p>
 
-                <Line
-                  type="monotone"
-                  dataKey="revenue"
-                  name="Revenue"
-                  stroke="#2563eb"
-                  strokeWidth={3}
-                  dot={false}
-                />
-
-              </LineChart>
-            </ResponsiveContainer>
+                  <p className="text-xs text-muted-foreground">
+                    visits
+                  </p>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
-
-
-
 
 
 
@@ -291,14 +298,14 @@ const Dashboard = () => {
               Appointment Status
             </h2>
             <p className="text-xs text-muted-foreground mt-1">
-              Today's appointment breakdown
+              Appointments breakdown
             </p>
           </div>
 
           <div className="flex justify-center mb-7">
             <div className="w-40 h-40 rounded-full border-[18px] border-primary relative flex items-center justify-center">
               <div className="text-center">
-                <p className="text-2xl font-semibold">24</p>
+                <p className="text-2xl font-semibold">{totalAppointments}</p>
                 <p className="text-xs text-muted-foreground">
                   Appointments
                 </p>
@@ -308,25 +315,17 @@ const Dashboard = () => {
 
           <div className="space-y-4">
             <StatusRow
-              label="Confirmed"
-              value="16"
-              percentage="67%"
+              label="Completed"
+              value={completed?.length ?? 0}
               dot="bg-primary"
             />
 
             <StatusRow
-              label="Pending"
-              value="5"
-              percentage="21%"
+              label="Waiting"
+              value={waiting?.length ?? 0}
               dot="bg-yellow-500"
             />
 
-            <StatusRow
-              label="Cancelled"
-              value="3"
-              percentage="12%"
-              dot="bg-red-500"
-            />
           </div>
         </div>
       </div>
@@ -335,7 +334,7 @@ const Dashboard = () => {
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
 
         {/* Recent Appointments */}
-        <div className="xl:col-span-2 bg-card border border-border rounded-xl overflow-hidden">
+        <div className="col-span-3 bg-card border border-border rounded-xl overflow-hidden">
 
           <div className="flex items-center justify-between p-5 border-b border-border">
             <div>
@@ -406,99 +405,14 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Active Doctors */}
-        <div className="bg-card border border-border rounded-xl">
-
-          <div className="p-5 border-b border-border">
-            <h2 className="font-semibold text-foreground">
-              Most Active Doctors
-            </h2>
-
-            <p className="text-xs text-muted-foreground mt-1">
-              Doctors with the most appointments
-            </p>
-          </div>
-
-          <div className="p-5 space-y-5">
-            {doctors.map((doctor, index) => (
-              <div
-                key={doctor.name}
-                className="flex items-center gap-3"
-              >
-                <div className="w-9 h-9 rounded-full bg-secondary text-primary flex items-center justify-center text-sm font-semibold">
-                  {index + 1}
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-foreground truncate">
-                    {doctor.name}
-                  </p>
-
-                  <p className="text-xs text-muted-foreground truncate">
-                    {doctor.specialty}
-                  </p>
-                </div>
-
-                <div className="text-right">
-                  <p className="text-sm font-semibold text-foreground">
-                    {doctor.appointments}
-                  </p>
-
-                  <p className="text-xs text-muted-foreground">
-                    visits
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        
       </div>
 
-      {/* Quick Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-6">
-
-        <div className="bg-card border border-border rounded-xl p-5">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-secondary text-primary flex items-center justify-center">
-              <Stethoscope size={20} />
-            </div>
-
-            <div>
-              <p className="text-sm text-muted-foreground">
-                Upcoming Appointments
-              </p>
-
-              <p className="text-xl font-semibold text-foreground mt-1">
-                18
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-card border border-border rounded-xl p-5">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-secondary text-primary flex items-center justify-center">
-              <XCircle size={20} />
-            </div>
-
-            <div>
-              <p className="text-sm text-muted-foreground">
-                Cancelled Appointments
-              </p>
-
-              <p className="text-xl font-semibold text-foreground mt-1">
-                3
-              </p>
-            </div>
-          </div>
-        </div>
-
-      </div>
     </div>
   );
 };
 
-const StatusRow = ({ label, value, percentage, dot }) => {
+const StatusRow = ({ label, value, dot }) => {
   return (
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-2">
@@ -508,9 +422,6 @@ const StatusRow = ({ label, value, percentage, dot }) => {
 
       <div className="flex items-center gap-3">
         <span className="text-sm font-medium">{value}</span>
-        <span className="text-xs text-muted-foreground">
-          {percentage}
-        </span>
       </div>
     </div>
   );

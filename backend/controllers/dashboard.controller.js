@@ -79,7 +79,7 @@ const getDateRange = (filter) => {
     return { startDate, endDate };
 };
 
-
+// get admin appointments
 const getAdminAppointments = async (req, res) => {
     try {
         const { userId } = req;
@@ -184,7 +184,92 @@ const getAdminAppointments = async (req, res) => {
     }
 };
 
-export { getAdminAppointments }
+
+
+// get most active doctors
+const getMostActiveDoctors = async (req, res) => {
+    try {
+        const userId = req.userId;
+
+        const clinic = await Clinic.findOne({ ownerId: userId });
+
+        if (!clinic) {
+            return res.status(404).json({
+                success: false,
+                message: "Clinic not found"
+            });
+        }
+
+        const doctors = await Appointment.aggregate([
+            {
+                $match: {
+                    clinicId: clinic._id,
+                    status: { $ne: "cancelled" }
+                }
+            },
+            {
+                $group: {
+                    _id: "$doctorId",
+                    totalAppointments: { $sum: 1 }
+                }
+            },
+            {
+                $sort: {
+                    totalAppointments: -1
+                }
+            },
+            {
+                $limit: 5
+            },
+            {
+                $lookup: {
+                    from: "doctors",
+                    localField: "doctorId",
+                    foreignField: "_id",
+                    as: "doctor"
+                }
+            },
+            // {
+            //     $unwind: "$doctor"
+            // },
+            // {
+            //     $lookup: {
+            //         from: "users",
+            //         localField: "doctor.userId",
+            //         foreignField: "_id",
+            //         as: "user"
+            //     }
+            // },
+            // {
+            //     $unwind: "$user"
+            // },
+            // {
+            //     $project: {
+            //         _id: "$doctor._id",
+            //         // name: "$user.name",
+            //         // specialization:"$doctor.specialization",
+            //         totalAppointments: 1
+            //     }
+            // }
+        ]);
+
+        return res.status(200).json({
+            success: true,
+            doctors
+        });
+
+    } catch (error) {
+        console.error("Get Most Active Doctors Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
+    }
+};
+
+
+export { getAdminAppointments, getMostActiveDoctors }
 
 
 

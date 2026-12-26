@@ -352,6 +352,8 @@ const Receptionist = () => {
         setLoading(true)
         try {
             const response = await api.get(`/staff/get-all/doctors?page=${page}&limit=${limit}&search=${doctorSearch}`);
+
+            console.log(response)
             setDoctors(response.doctors)
             setSideTotalDoctors(response.totalDoctors)
             setLoading(false)
